@@ -27,7 +27,7 @@
     @media(min-width:700px){.app{padding-top:30px}.dashboard-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}.stats{margin-top:0}.panel{padding:24px}.hero{padding:30px}}
     @media(max-width:600px){.bulk-move{grid-template-columns:1fr 1fr}.bulk-move strong{grid-column:1/-1}}@media(max-width:480px){.app{padding:14px 12px 35px}.top{margin-bottom:17px}.brand h1{font-size:17px}.saved{font-size:10px}.hero h2{font-size:24px}.panel{padding:17px;border-radius:18px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:21px}.stat span{font-size:10px}.nav{margin-bottom:15px}.actions{gap:7px}.actions .btn{font-size:12px;padding:13px 7px}.photo-frame{min-height:220px}.item{gap:7px;padding:8px}.thumb{width:44px;height:44px}.badge{font-size:9px;padding:4px 6px}.item-actions{gap:3px}.iconbtn{padding:7px}}
   
-#browseBtn{width:100%;margin:12px 0 8px;justify-content:center}
+
 .browsing #photoFrame{height:clamp(170px,calc(100svh - 405px),510px);min-height:0;cursor:pointer;touch-action:manipulation}
 .browsing #answerArea{margin:8px 0;padding:10px 12px}
 .browsing #answerName{font-size:clamp(20px,5vw,27px);overflow-wrap:anywhere}
@@ -38,6 +38,55 @@
 #fieldMark strong{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px;color:#496c40}
 .browsing #photoFrame{height:clamp(170px,calc(100svh - 475px),510px)}
 .browsing #answerArea #answerCaption.showFolder{display:block;margin-bottom:4px;overflow-wrap:anywhere}
+
+#homeView{display:grid;gap:14px}
+#homeView>*{margin:0;min-width:0}
+#homeView .panel{box-shadow:0 3px 12px #163a2510}
+.summaryBox{padding:20px 24px;border-radius:22px;background:linear-gradient(115deg,#154839,#25644f);color:#fff}
+.summaryTop,.homeFold summary{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+#progressLabel{font-weight:750;color:#dfefb3}
+.meter{height:6px;border-radius:10px;background:#ffffff30;margin:13px 0 18px;overflow:hidden}
+#overallProgress{height:100%;background:#dbefa7;transition:width .25s}
+.figures{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:13px;color:#e0eee6}
+.figures div+div{border-left:1px solid #ffffff36}
+.figures b{display:block;color:white;font-size:26px;line-height:1.15;margin-bottom:4px}
+.chooseMode label{display:block;font-weight:750;font-size:18px}
+#practiceFolder{margin:12px 0 16px;font-size:16px;min-height:46px;color:var(--ink);background:#f7f9f5}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.modeChoice{display:flex;text-align:left;gap:14px;flex-direction:column;position:relative;background:#f5f8f3;color:var(--green);border:1px solid #dfe8de;border-radius:16px;padding:17px}
+.modeChoice svg{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.modeChoice strong{font-size:15px;display:block}
+.modeChoice small{display:block;font-size:13px;line-height:1.4;margin-top:3px}
+.forward{position:absolute;right:17px;top:10px;font-size:26px}
+#browseBtn{background:var(--green);color:white;border-color:transparent}
+.modeChoice:disabled{background:#f6f6f5;color:#68756f;cursor:default}
+.modeChoice:enabled:hover{border-color:#94b272;box-shadow:0 3px 9px #173a2514}
+#practiceScopeHint:not(:empty){font-size:13px;margin-top:10px}
+.homeFold{padding:0;overflow:hidden}
+.homeFold summary{cursor:pointer;list-style:none;padding:15px 22px;font-weight:700;color:var(--green)}
+.homeFold summary::-webkit-details-marker{display:none}
+.homeFold summary:after{content:"＋";font-size:20px}
+.homeFold[open] summary:after{content:"−"}
+.homeFold summary:focus-visible{outline:2px solid #639153;outline-offset:-5px;border-radius:20px}
+.foldInside{padding:0 22px 18px;line-height:1.5;font-size:14px}
+.foldInside p,#latinLookupStatus{color:#52675b;font-size:13px;margin:9px 0 14px}
+.fileRow{display:flex;flex-wrap:wrap;gap:8px}
+.fileRow .btn{flex:auto;min-height:44px}
+#homeView #bulkInput{margin:7px 0;min-height:85px;font-size:16px}
+#latinLookupBtn{margin-top:14px;width:100%}
+.app:has(#homeView:not(.hidden)) .footer{display:none}
+@media(max-width:680px){
+#homeView{gap:10px}
+#homeView .chooseMode,.summaryBox{padding:15px;border-radius:18px}
+.figures{font-size:12px}.figures b{font-size:23px}
+.meter{margin:10px 0 12px}
+.modes{grid-template-columns:1fr;gap:8px}
+.modeChoice{align-items:center;flex-direction:row;padding:12px;gap:11px}
+.modeChoice small{font-size:12px}.forward{position:static;margin-left:auto}
+.homeFold summary{padding:12px 15px}.foldInside{padding:0 15px 14px}
+.chooseMode label{font-size:16px}#practiceFolder{margin:9px 0 12px}
+.top{margin-bottom:13px}.nav{margin-bottom:13px}
+}
 </style>
 </head>
 <body>
@@ -51,49 +100,60 @@
   </nav>
 
   <main id="homeView">
-    <section class="panel hero">
-      <div class="eyebrow">Malé dávky, pravidelné opakování</div>
-      <h2>300 druhů. Jedna<br>kartička po druhé.</h2>
-      <p>Vlož svůj seznam, prohlížej si fotografie a zkoušej se poznávat druhy. Aplikace si bude pamatovat, co už umíš.</p>
-      <button class="btn primary" id="startHome">Začít poznávat&nbsp; →</button>
+    <section class="summaryBox" id="summaryBox" aria-label="Celkový pokrok">
+      <div class="summaryTop"><strong>Celkový pokrok</strong><span id="progressLabel"></span></div>
+      <div class="meter"><div id="overallProgress"></div></div>
+      <div class="figures">
+        <div><b id="totalStat">0</b>Celkem</div>
+        <div><b id="dueStat">0</b>K opakování</div>
+        <div><b id="masteredStat">0</b>Naučeno</div>
+      </div>
     </section>
-    <section class="stats">
-      <div class="stat"><strong id="totalStat">0</strong><span>Druhů v seznamu</span></div>
-      <div class="stat"><strong id="dueStat">0</strong><span>K opakování</span></div>
-      <div class="stat"><strong id="masteredStat">0</strong><span>Dobře naučené</span></div>
+    <section class="panel chooseMode" id="chooseMode">
+      <label for="practiceFolder">Co chceš procvičovat?</label>
+      <select class="field" id="practiceFolder"><option value="all">Všechny druhy</option></select>
+      <div class="modes">
+        <button id="browseBtn" class="modeChoice">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5 Q8 3 12 6 Q16 3 21 5 V20 Q16 18 12 21 Q8 18 3 20 Z M12 6V21"/></svg>
+          <span><strong>Prohlížet s názvy</strong><small id="browseDetail">Fotka, oba názvy a poznávací znak</small></span>
+          <span aria-hidden="true" class="forward">›</span>
+        </button>
+        <button id="allBtn" class="modeChoice">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 H5 V21 H19 V5 H15 M9 3 H15 V7 H9 Z M8 14 L11 17 L16 11"/></svg>
+          <span><strong>Vyzkoušet se</strong><small id="allDetail">Celý výběr v náhodném pořadí</small></span>
+          <span aria-hidden="true" class="forward">›</span>
+        </button>
+        <button id="reviewBtn" class="modeChoice">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11 A9 9 0 1 1 5 18 M3 5 V11 H9 M12 8 V13 L15 15"/></svg>
+          <span><strong>Opakovat podle plánu</strong><small id="reviewDetail">K opakování</small></span>
+          <span aria-hidden="true" class="forward">›</span>
+        </button>
+      </div>
+      <div id="practiceScopeHint" aria-live="polite"></div>
     </section>
-    <div class="dashboard-grid">
-      <section class="panel">
-        <div class="section-head"><h3>Tvůj pokrok</h3><span class="small muted" id="progressLabel">Zatím 0 %</span></div>
-        <div style="height:9px;background:#e9eee8;border-radius:99px;overflow:hidden"><div id="overallProgress" style="height:100%;width:0;background:#6c9c65;border-radius:99px;transition:width .2s"></div></div>
-        <p class="hint" id="progressHint">Až přidáš druhy, uvidíš tady, jak se ti daří.</p>
-        <div class="practice-scope">
-          <label for="practiceFolder">Co chceš procvičovat?</label>
-          <select class="field" id="practiceFolder"><option value="all">Všechny druhy</option></select>
-          <div class="hint" id="practiceScopeHint" aria-live="polite">Vyber všechny druhy nebo konkrétní složku, například Ryby či Rostliny.</div>
-        </div>
-        <div class="spacer"></div>
-        <button class="btn primary" id="browseBtn">Prohlížet s názvy →</button>
-<p class="small muted">Klepnutím na fotku přejdeš na další druh. Bez hodnocení.</p>
-<div class="row wrap"><button class="btn secondary" id="reviewBtn">Opakovat podle plánu</button><button class="btn quiet" id="allBtn">Procvičit všechny ve výběru</button></div>
-      </section>
-      <section class="panel import-box" id="importPanel">
-        <h3>＋ Přidat svůj seznam</h3>
-        <p>Vlož klidně všech 300 druhů najednou. Každý druh napiš na nový řádek. Latinský název může být za svislítkem.</p>
-        <textarea class="field" id="bulkInput" placeholder="ježek západní | Erinaceus europaeus&#10;kos černý | Turdus merula&#10;sedmikráska chudobka | Bellis perennis"></textarea>
-        <div class="row wrap" style="margin-top:9px"><button class="btn primary" id="importBtn">Přidat druhy</button><label class="btn quiet" for="fileInput" style="display:inline-flex;align-items:center">Nahrát .txt / .csv</label><input id="fileInput" class="hidden" type="file" accept=".txt,.csv,.tsv,.json,text/plain,text/csv,application/json"></div>
-        <div class="row wrap" style="margin-top:9px"><label class="btn secondary" for="photoFilesInput" style="display:inline-flex;align-items:center">📷 Vybrat JPG fotografie</label><input id="photoFilesInput" class="hidden" type="file" accept=".jpg,.jpeg,image/jpeg" multiple><label class="btn primary" for="photoFolderInput" style="display:inline-flex;align-items:center">🗂️ Nahrát celou složku</label><input id="photoFolderInput" class="hidden" type="file" accept=".jpg,.jpeg,image/jpeg" webkitdirectory directory multiple></div>
-        <div class="hint">Můžeš vybrat jednotlivé JPG nebo celou složku. Aplikace odstraní čísla z názvů souborů a porovná zbytek s tvým seznamem i bez mezer a diakritiky. Např. <b>zajicpolni_003.jpg</b> se spáruje s <b>Zajíc polní</b>. Více fotografií stejného druhu se spojí do jedné kartičky.</div>
-        <div id="latinLookupStatus" class="hint" aria-live="polite">Latinské názvy lze doplnit automaticky z taxonomické databáze; vyžaduje to internet.</div>
-        <button class="btn quiet" id="latinLookupBtn" type="button" style="margin-top:8px">Doplnit chybějící latinské názvy</button>
-      </section>
-    </div>
-    <section class="panel" style="margin-top:14px">
-      <div class="section-head"><h3>Jak to funguje</h3></div>
-      <div class="row" style="align-items:flex-start;gap:12px;margin:10px 0"><span class="badge">01</span><div><strong style="font-size:13px">Fotka místo názvu</strong><div class="small muted">Nejdřív uvidíš fotografii a zkusíš druh určit.</div></div></div>
-      <div class="row" style="align-items:flex-start;gap:12px;margin:10px 0"><span class="badge">02</span><div><strong style="font-size:13px">Upřímné hodnocení</strong><div class="small muted">Označíš, zda jsi druh poznal. Neznámé se vrátí dříve.</div></div></div>
-      <div class="row" style="align-items:flex-start;gap:12px;margin:10px 0"><span class="badge">03</span><div><strong style="font-size:13px">Opakování v čase</strong><div class="small muted">Známé druhy se budou postupně vracet po delších intervalech.</div></div></div>
-    </section>
+    <details class="panel homeFold" id="importPanel">
+      <summary>Přidat fotky nebo druhy</summary>
+      <div class="foldInside">
+        <div class="fileRow"><button class="btn primary" id="pickFolder">Nahrát celou složku</button><button class="btn secondary" id="pickPhotos">Vybrat JPG</button></div>
+        <input id="photoFilesInput" class="hidden" type="file" accept=".jpg,.jpeg,image/jpeg" multiple><input id="photoFolderInput" class="hidden" type="file" accept=".jpg,.jpeg,image/jpeg" webkitdirectory directory multiple>
+        <p>Názvy se doplní podle jmen souborů. Před uložením je můžeš upravit.</p>
+        <label for="bulkInput">Nebo vlož seznam po jednom druhu na řádek</label>
+        <textarea class="field" id="bulkInput" placeholder="Ježek západní | Erinaceus europaeus&#10;Kos černý"></textarea>
+        <div class="fileRow"><button class="btn primary" id="importBtn">Přidat druhy</button><button class="btn quiet" id="pickList">Nahrát TXT / CSV</button></div>
+        <input id="fileInput" class="hidden" type="file" accept=".txt,.csv,.tsv,.json,text/plain,text/csv,application/json">
+        <button class="btn quiet" id="latinLookupBtn">Doplnit chybějící latinské názvy</button>
+        <div id="latinLookupStatus" aria-live="polite">Pro dohledávání v databázi potřebuješ internet.</div>
+      </div>
+    </details>
+    <details class="panel homeFold">
+      <summary>Jak se učit</summary>
+      <div class="foldInside">
+        <p><b>Prohlížení</b> ukáže odpověď rovnou. Klepni na fotku pro další druh. Tvoje výsledky se nemění.</p>
+        <p><b>V testu</b> zkus druh určit, odkryj odpověď a označ, jestli jsi ho poznal.</p>
+        <p><b>Opakování</b> vybírá kartičky, které jsou právě na řadě. Po třech úspěšných opakováních se druh počítá mezi naučené.</p>
+        <p>Fotky a pokrok zůstávají v zařízení. Zálohu si stáhneš v Seznamu druhů.</p>
+      </div>
+    </details>
   </main>
 
   <main id="studyView" class="hidden">
@@ -760,19 +820,18 @@
   }
   function updatePracticeScopeInfo(){
     const selected=scopedCards();const due=selected.filter(card=>!card.due||card.due<=Date.now());
-    const scope=$('practiceFolder')?.value||'all';
-    const label=scope==='all'?'Všechny druhy':scope==='none'?'Bez složky':(folders.find(folder=>folder.id===scope)?.name||'Vybraná složka');
-    $('practiceScopeHint').textContent=`${label}: ${selected.length} ${selected.length===1?'druh':selected.length>=2&&selected.length<=4?'druhy':'druhů'} · ${due.length} k opakování podle plánu.`;
-    $('reviewBtn').textContent=due.length?`Opakovat podle plánu (${due.length})`:'V této skupině není nic k opakování';
+    $('practiceScopeHint').textContent=selected.length?'':'Ve vybrané složce zatím nejsou žádné druhy.';
+    $('reviewDetail').textContent=due.length?'Na řadě je '+due.length+' z '+selected.length:'Teď není co opakovat';
     $('reviewBtn').disabled=!due.length;
-    $('allBtn').textContent=`Procvičit všechny ve výběru (${selected.length})`;
     $('allBtn').disabled=$('browseBtn').disabled=!selected.length;
   }
   function updateStats(){
     const due=dueCards().length, master=mastered(), total=cards.length, pct=total?Math.round(master/total*100):0;
     $('totalStat').textContent=total;$('dueStat').textContent=due;$('masteredStat').textContent=master;
-    $('progressLabel').textContent='Zatím '+pct+' %';$('overallProgress').style.width=pct+'%';
-    $('progressHint').textContent=total?`${master} z ${total} druhů má za sebou alespoň tři úspěšná opakování.`:'Až přidáš druhy, uvidíš tady, jak se ti daří.';
+    $('progressLabel').textContent=pct+' %';$('overallProgress').style.width=pct+'%';
+    $('chooseMode').classList.toggle('hidden',!total);
+    $('summaryBox').classList.toggle('hidden',!total);
+    if(!total)$('importPanel').open=true;
     updatePracticeScopeInfo();
   }
   function showTab(tab){
@@ -865,7 +924,7 @@
   };
   function startSession(mode){
     setBrowsing(false);
-    if(!cards.length){showTab('home');$('bulkInput').focus();return;}
+    if(!cards.length){openImport();$('bulkInput').focus();return;}
     const selected=scopedCards();
     if(!selected.length){alert('Ve vybrané skupině zatím nejsou žádné druhy. Vyber jinou skupinu nebo přidej druhy do této složky.');return;}
     const now=Date.now();
@@ -1148,12 +1207,16 @@
   $('latinLookupBtn').onclick=()=>fillMissingLatinNames(true);
   $('closePhotoImport').onclick=closePhotoImport;$('cancelPhotoImport').onclick=closePhotoImport;$('confirmPhotoImport').onclick=commitPhotoImport;
   $('photoImportModal').addEventListener('click',e=>{if(e.target===$('photoImportModal'))closePhotoImport();});
-  $('startHome').onclick=()=>startSession('due');$('reviewBtn').onclick=()=>startSession('due');$('allBtn').onclick=()=>startSession('all');$('exitStudy').onclick=()=>showTab('home');$('revealBtn').onclick=reveal;$('wrongBtn').onclick=()=>grade(false);$('rightBtn').onclick=()=>grade(true);$('nextPhoto').onclick=()=>changePhoto(1);$('prevPhoto').onclick=()=>changePhoto(-1);
+  $('pickFolder').onclick=()=>$('photoFolderInput').click();
+  $('pickPhotos').onclick=()=>$('photoFilesInput').click();
+  $('pickList').onclick=()=>$('fileInput').click();
+  function openImport(){showTab('home');$('importPanel').open=true;$('importPanel').scrollIntoView({block:'start'});}
+  $('reviewBtn').onclick=()=>startSession('due');$('allBtn').onclick=()=>startSession('all');$('exitStudy').onclick=()=>showTab('home');$('revealBtn').onclick=reveal;$('wrongBtn').onclick=()=>grade(false);$('rightBtn').onclick=()=>grade(true);$('nextPhoto').onclick=()=>changePhoto(1);$('prevPhoto').onclick=()=>changePhoto(-1);
   $('reviewOnly').onchange=renderLibrary;$('searchInput').oninput=renderLibrary;$('folderFilter').onchange=renderLibrary;$('sortSelect').onchange=renderLibrary;$('practiceFolder').onchange=updatePracticeScopeInfo;$('newFolderBtn').onclick=createFolder;$('saveFolderBtn').onclick=saveNewFolder;$('closeFolderModal').onclick=closeFolderModal;$('cancelFolderModal').onclick=closeFolderModal;$('newFolderName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveNewFolder();}});$('folderModal').addEventListener('click',e=>{if(e.target===$('folderModal'))closeFolderModal();});
   $('folderTree').addEventListener('click',e=>{const button=e.target.closest('[data-folder]');if(!button)return;$('folderFilter').value=button.dataset.folder;renderLibrary();});
   $('selectVisibleBtn').onclick=selectVisibleCards;$('clearSelectionBtn').onclick=clearSelection;$('bulkMoveFolder').onchange=updateBulkMoveUI;$('bulkMoveBtn').onclick=moveSelectedCards;
   $('closeMoveModal').onclick=closeMoveModal;$('cancelMoveModal').onclick=closeMoveModal;$('confirmMoveCard').onclick=confirmMoveCard;$('moveModal').addEventListener('click',e=>{if(e.target===$('moveModal'))closeMoveModal();});
-  $('editStudyCard').onclick=()=>{const card=currentCard();if(card)openModal(card.id);};$('addOneBtn').onclick=()=>openModal();$('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;$('saveCardBtn').onclick=()=>{saveModal();fillMissingLatinNames();};$('goImportBtn').onclick=()=>showTab('home');$('exportBtn').onclick=exportBackup;$('backupInput').onchange=e=>importFile(e.target.files[0],e.target);
+  $('editStudyCard').onclick=()=>{const card=currentCard();if(card)openModal(card.id);};$('addOneBtn').onclick=()=>openModal();$('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;$('saveCardBtn').onclick=()=>{saveModal();fillMissingLatinNames();};$('goImportBtn').onclick=openImport;$('exportBtn').onclick=exportBackup;$('backupInput').onchange=e=>importFile(e.target.files[0],e.target);
   $('editModal').addEventListener('click',e=>{if(e.target===$('editModal'))closeModal();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('moveModal').classList.contains('hidden'))closeMoveModal();else if(!$('folderModal').classList.contains('hidden'))closeFolderModal();else if(!$('editModal').classList.contains('hidden'))closeModal();}});
   load();migrateNames();renderFolderControls();updateStats();

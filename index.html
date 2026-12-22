@@ -397,7 +397,7 @@
     if(!src){$('photoFrame').innerHTML='<div class="photo-placeholder"><span class="emoji">🖼️</span><p>Tuto fotografii se nepodařilo načíst.</p></div>';$('photoStatus').textContent='Fotografie není dostupná';return;}
     const img=new Image();img.alt='Fotografie pro poznávání druhu';img.onload=()=>{
       if(token!==photoRequestToken)return;$('photoFrame').replaceChildren(img);
-      $('photoStatus').textContent=photo.type==='local'?`Vlastní fotografie · ${photo.fileName||'JPG'} · ${card.photoIndex+1} / ${card.photos.length}`:`Fotografie ${card.photoIndex+1} / ${card.photos.length}`;
+      $('photoStatus').textContent=photo.type==='local'?`Vlastní fotografie · ${card.photoIndex+1} / ${card.photos.length}`:`Fotografie ${card.photoIndex+1} / ${card.photos.length}`;
       if(photo.page){const a=document.createElement('a');a.href=photo.page;a.target='_blank';a.rel='noopener';a.textContent='Zdroj obrázku ↗';$('photoStatus').appendChild(document.createTextNode(' · '));$('photoStatus').appendChild(a);}
       $('prevPhoto').disabled=card.photos.length<2;$('nextPhoto').disabled=card.photos.length<2;
     };

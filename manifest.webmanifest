@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Biologická poznávačka",
+  "short_name": "Poznávačka",
+  "description": "Flashcards pro poznávání rostlin a živočichů k biologické olympiádě.",
+  "lang": "cs-CZ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f1",
+  "theme_color": "#163b32",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

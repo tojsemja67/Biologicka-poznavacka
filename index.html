@@ -112,6 +112,7 @@
       <div class="section-head"><div><h3>Seznam druhů</h3><div class="small muted" id="libraryCount">0 druhů</div></div><div class="row wrap"><button class="btn secondary" id="newFolderBtn">＋ Složka</button><button class="btn primary" id="addOneBtn">＋ Přidat</button></div></div>
       <div class="folder-tree" id="folderTree" aria-label="Hierarchie seznamu druhů"></div>
       <div class="library-controls"><select class="field hidden" id="folderFilter" aria-label="Aktivní složka"><option value="all">Všechny druhy</option></select><select class="field" id="sortSelect" aria-label="Řazení druhů"><option value="az">Abecedně A–Z</option><option value="za">Abecedně Z–A</option><option value="folder">Složka, potom A–Z</option></select></div>
+      <label id="reviewLabel" class="small" style="display:block;margin:10px 0"><input type="checkbox" id="reviewOnly"> Jen ke kontrole <span id="reviewNumber"></span></label>
       <input class="field" id="searchInput" placeholder="Hledat český nebo latinský název…" style="margin-bottom:10px">
       <div class="selection-tools"><button class="btn quiet" id="selectVisibleBtn" type="button">Vybrat zobrazené druhy</button><span class="small muted">Zaškrtni druhy a přesuň je hromadně.</span></div>
       <div class="bulk-move hidden" id="bulkMoveBar"><strong id="selectedCount">0 vybraných</strong><select class="field" id="bulkMoveFolder" aria-label="Cílová složka"><option value="">Vyber cílovou složku</option></select><button class="btn primary" id="bulkMoveBtn" type="button" disabled>Přesunout</button><button class="btn quiet" id="clearSelectionBtn" type="button">Zrušit</button></div>
@@ -237,7 +238,397 @@
     // Čísla mohou být na začátku, uprostřed i na konci názvu (např. zajicpolni_003).
     return base.replace(/\d+/g,' ').replace(/[()[\]{}]+/g,' ').replace(/[_.\-]+/g,' ').replace(/\s+/g,' ').trim();
   }
+  // Czech name, scientific name, incomplete identification, alternate spellings.
+  const speciesIndex=new Map();
+  const compactName=value=>speciesKey(value).replace(/[0-9]/g,'');
+  for(const [name,latin,partial,aliases,group] of [
+    ["Prase divoké", "Sus scrofa", 0, ["bprasedivoke"], "Savci"],
+    ["Babočka kopřivová", "Aglais urticae", 0, [], "Hmyz"],
+    ["Babočka osiková", "Nymphalis antiopa", 0, [], "Hmyz"],
+    ["Babočka paví oko", "Aglais io", 0, [], "Hmyz"],
+    ["Bažant obecný", "Phasianus colchicus", 0, [], "Ptáci"],
+    ["Bedrník obecný", "Pimpinella saxifraga", 0, ["bedrnikob"], "Byliny"],
+    ["Bekyně mniška", "Lymantria monacha", 0, [], "Hmyz"],
+    ["Bělásek ovocný", "Aporia crataegi", 0, [], "Hmyz"],
+    ["Beruška vodní", "Asellus aquaticus", 0, [], "Ostatní bezobratlí"],
+    ["Bez červený", "Sambucus racemosa", 0, ["bezcervenyhroznaty"], "Keře a liány"],
+    ["Bez černý", "Sambucus nigra", 0, [], "Keře a liány"],
+    ["Blatnice skvrnitá", "Pelobates fuscus", 0, ["blatniceskvrnitapelobatesfuscus"], "Obojživelníci"],
+    ["Blatouch bahenní", "Caltha palustris", 0, ["blatouchbaheni"], "Byliny"],
+    ["Blecha", "Siphonaptera", 1, [], "Hmyz"],
+    ["Bledule jarní", "Leucojum vernum", 0, [], "Byliny"],
+    ["Bobr evropský", "Castor fiber", 0, [], "Savci"],
+    ["Bolševník obecný", "Heracleum sphondylium", 0, [], "Byliny"],
+    ["Bolševník velkolepý", "Heracleum mantegazzianum", 0, [], "Byliny"],
+    ["Borovice kleč", "Pinus mugo", 0, [], "Stromy"],
+    ["Borovice lesní", "Pinus sylvestris", 0, [], "Stromy"],
+    ["Borovice vejmutovka", "Pinus strobus", 0, [], "Stromy"],
+    ["Brhlík lesní", "Sitta europaea", 0, ["brhlikobecny"], "Ptáci"],
+    ["Brukev řepka", "Brassica napus", 0, [], "Byliny"],
+    ["Brusnice brusinka", "Vaccinium vitis-idaea", 0, ["brusinka"], "Keře a liány"],
+    ["Bruslařka obecná", "Gerris lacustris", 0, [], "Hmyz"],
+    ["Bruslařka", "Gerridae", 1, [], "Hmyz"],
+    ["Brusnice borůvka", "Vaccinium myrtillus", 0, [], "Keře a liány"],
+    ["Bršlice kozí noha", "Aegopodium podagraria", 0, [], "Byliny"],
+    ["Buk lesní", "Fagus sylvatica", 0, [], "Stromy"],
+    ["Bukač velký", "Botaurus stellaris", 0, ["bukacv"], "Ptáci"],
+    ["Bělomech", "Leucobryum", 1, [], "Mechorosty"],
+    ["Bělásek zelný", "Pieris brassicae", 0, [], "Hmyz"],
+    ["Břehule říční", "Riparia riparia", 0, [], "Ptáci"],
+    ["Břečťan popínavý", "Hedera helix", 0, [], "Keře a liány"],
+    ["Bříza bělokorá", "Betula pendula", 0, ["brizabel"], "Stromy"],
+    ["Čáp bílý", "Ciconia ciconia", 0, [], "Ptáci"],
+    ["Čáp černý", "Ciconia nigra", 0, [], "Ptáci"],
+    ["Čejka chocholatá", "Vanellus vanellus", 0, [], "Ptáci"],
+    ["Cejn velký", "Abramis brama", 0, [], "Ryby"],
+    ["Červenka obecná", "Erithacus rubecula", 0, ["cervenkaobecnaxcervenkadsp"], "Ptáci"],
+    ["Chmel otáčivý", "Humulus lupulus", 0, [], "Byliny"],
+    ["Chocholouš obecný", "Galerida cristata", 0, [], "Ptáci"],
+    ["Chřástal polní", "Crex crex", 0, [], "Ptáci"],
+    ["Chrastavec rolní", "Knautia arvensis", 0, [], "Byliny"],
+    ["Chrpa luční", "Centaurea jacea", 0, ["chrpalucnikvet"], "Byliny"],
+    ["Chrpa modrá", "Centaurea cyanus", 0, [], "Byliny"],
+    ["Chvostoskok", "Collembola", 1, ["chvostostok"], "Ostatní bezobratlí"],
+    ["Čírka obecná", "Anas crecca", 0, ["cirkaobecnaxxxcirkaob"], "Ptáci"],
+    ["Čolek horský", "Ichthyosaura alpestris", 0, ["colekhorskytriturusalpestris"], "Obojživelníci"],
+    ["Čolek obecný", "Lissotriton vulgaris", 0, [], "Obojživelníci"],
+    ["Čolek velký", "Triturus cristatus", 0, [], "Obojživelníci"],
+    ["Daněk skvrnitý", "Dama dama", 0, ["danekevr"], "Savci"],
+    ["Datel černý", "Dryocopus martius", 0, [], "Ptáci"],
+    ["Devětsil bílý", "Petasites albus", 0, ["devetsilbilyjpg"], "Byliny"],
+    ["Devětsil lékařský", "Petasites hybridus", 0, [], "Byliny"],
+    ["Divizna malokvětá", "Verbascum thapsus", 0, [], "Byliny"],
+    ["Dlask tlustozobý", "Coccothraustes coccothraustes", 0, [], "Ptáci"],
+    ["Drchnička rolní", "Anagallis arvensis", 0, [], "Byliny"],
+    ["Drozd kvíčala", "Turdus pilaris", 0, ["drozdkvicalakvicaladsd", "drozdkvicalaxf"], "Ptáci"],
+    ["Drozd zpěvný", "Turdus philomelos", 0, [], "Ptáci"],
+    ["Dub letní", "Quercus robur", 0, [], "Stromy"],
+    ["Dub pýřitý", "Quercus pubescens", 0, [], "Stromy"],
+    ["Dub červený", "Quercus rubra", 0, [], "Stromy"],
+    ["Dub zimní", "Quercus petraea", 0, [], "Stromy"],
+    ["Dudek chocholatý", "Upupa epops", 0, [], "Ptáci"],
+    ["Durman obecný", "Datura stramonium", 0, ["durmanob"], "Byliny"],
+    ["Dutohlávka sobí", "Cladonia rangiferina", 0, [], "Lišejníky"],
+    ["Dymnivka dutá", "Corydalis cava", 0, [], "Byliny"],
+    ["Habr obecný", "Carpinus betulus", 0, [], "Stromy"],
+    ["Hadinec obecný", "Echium vulgare", 0, [], "Byliny"],
+    ["Havran polní", "Corvus frugilegus", 0, [], "Ptáci"],
+    ["Heřmánek terčovitý", "Matricaria discoidea", 0, [], "Byliny"],
+    ["Hlaváček jarní", "Adonis vernalis", 0, [], "Byliny"],
+    ["Hlemýžď zahradní", "Helix pomatia", 0, [], "Ostatní bezobratlí"],
+    ["Hloh obecný", "Crataegus laevigata", 0, [], "Keře a liány"],
+    ["Hluchavka bílá", "Lamium album", 0, [], "Byliny"],
+    ["Hluchavka nachová", "Lamium purpureum", 0, [], "Byliny"],
+    ["Hluchavka skvrnitá", "Lamium maculatum", 0, [], "Byliny"],
+    ["Holub domácí", "Columba livia f. domestica", 0, [], "Ptáci"],
+    ["Holub doupňák", "Columba oenas", 0, ["holubdoubnak"], "Ptáci"],
+    ["Holub hřivnáč", "Columba palumbus", 0, [], "Ptáci"],
+    ["Houba rybniční", "Spongilla lacustris", 0, ["houbarybnicnisladkhouba"], "Ostatní bezobratlí"],
+    ["Hořec tolitovitý", "Gentiana asclepiadea", 0, ["horectolit", "horectolitovy"], "Byliny"],
+    ["Hořčice polní", "Sinapis arvensis", 0, ["horicepolni"], "Byliny"],
+    ["Hraboš polní", "Microtus arvalis", 0, ["hrabospolnixarv"], "Savci"],
+    ["Hrachor jarní", "Lathyrus vernus", 0, ["hrachorjarnilecha"], "Byliny"],
+    ["Hrdlička divoká", "Streptopelia turtur", 0, [], "Ptáci"],
+    ["Hrdlička zahradní", "Streptopelia decaocto", 0, [], "Ptáci"],
+    ["Hryzec vodní", "Arvicola amphibius", 0, [], "Savci"],
+    ["Hrách setý", "Pisum sativum", 0, [], "Byliny"],
+    ["Husa velká", "Anser anser", 0, [], "Ptáci"],
+    ["Hvozdík kartouzek", "Dianthus carthusianorum", 0, [], "Byliny"],
+    ["Hvozdík kropenatý", "Dianthus deltoides", 0, [], "Byliny"],
+    ["Jahodník obecný", "Fragaria vesca", 0, [], "Byliny"],
+    ["Jalovec", "Juniperus", 1, [], "Keře a liány"],
+    ["Jasan ztepilý", "Fraxinus excelsior", 0, [], "Stromy"],
+    ["Jaterník", "Hepatica", 1, [], "Byliny"],
+    ["Jaterník podléška", "Hepatica nobilis", 0, [], "Byliny"],
+    ["Javor mléč", "Acer platanoides", 0, [], "Stromy"],
+    ["Javor babyka", "Acer campestre", 0, [], "Stromy"],
+    ["Javor klen", "Acer pseudoplatanus", 0, [], "Stromy"],
+    ["Jedle bělokorá", "Abies alba", 0, [], "Stromy"],
+    ["Jelen lesní", "Cervus elaphus", 0, [], "Savci"],
+    ["Jepice", "Ephemeroptera", 1, [], "Hmyz"],
+    ["Ještěrka obecná", "Lacerta agilis", 0, [], "Plazi"],
+    ["Ještěrka zelená", "Lacerta viridis", 0, ["jesterkazelenaa"], "Plazi"],
+    ["Ještěrka živorodá", "Zootoca vivipara", 0, [], "Plazi"],
+    ["Jestřáb lesní", "Astur gentilis", 0, ["jestrablesnixjestrabdsp"], "Ptáci"],
+    ["Chlupáček zední", "Pilosella officinarum", 0, ["jestrabnikchlupacek"], "Byliny"],
+    ["Jetel luční", "Trifolium pratense", 0, [], "Byliny"],
+    ["Jetel plazivý", "Trifolium repens", 0, [], "Byliny"],
+    ["Jezevec", "Meles", 1, [], "Savci"],
+    ["Jezevec lesní", "Meles meles", 0, [], "Savci"],
+    ["Ječmen obecný", "Hordeum vulgare", 0, [], "Byliny"],
+    ["Jeřáb ptačí", "Sorbus aucuparia", 0, [], "Stromy"],
+    ["Ježek západní", "Erinaceus europaeus", 0, ["jezekz"], "Savci"],
+    ["Jinan dvoulaločný", "Ginkgo biloba", 0, [], "Stromy"],
+    ["Jiřička obecná", "Delichon urbicum", 0, [], "Ptáci"],
+    ["Jitrocel kopinatý", "Plantago lanceolata", 0, [], "Byliny"],
+    ["Jitrocel prostřední", "Plantago media", 0, [], "Byliny"],
+    ["Jitrocel větší", "Plantago major", 0, [], "Byliny"],
+    ["Jmelí", "Viscum", 1, ["jmelimaretakinlijsterbesdetail"], "Keře a liány"],
+    ["Jílek vytrvalý", "Lolium perenne", 0, [], "Byliny"],
+    ["Jírovec maďal", "Aesculus hippocastanum", 0, [], "Stromy"],
+    ["Kachna divoká", "Anas platyrhynchos", 0, ["kachnadivokaxa"], "Ptáci"],
+    ["Kakost luční", "Geranium pratense", 0, [], "Byliny"],
+    ["Kakost smrdutý", "Geranium robertianum", 0, [], "Byliny"],
+    ["Kalina tušalaj", "Viburnum lantana", 0, [], "Keře a liány"],
+    ["Kalous ušatý", "Asio otus", 0, ["kalousus"], "Ptáci"],
+    ["Káně lesní", "Buteo buteo", 0, [], "Ptáci"],
+    ["Kapr obecný", "Cyprinus carpio", 0, [], "Ryby"],
+    ["Kapraď samec", "Dryopteris filix-mas", 0, [], "Kapraďorosty"],
+    ["Karas", "Carassius", 1, [], "Ryby"],
+    ["Karas obecný", "Carassius carassius", 0, ["karascarassiuscarassius"], "Ryby"],
+    ["Kerblík lesní", "Anthriscus sylvestris", 0, [], "Byliny"],
+    ["Klešťanka", "Corixidae", 1, [], "Hmyz"],
+    ["Klíště obecné", "Ixodes ricinus", 0, [], "Ostatní bezobratlí"],
+    ["Kněžice", "Pentatomidae", 1, [], "Hmyz"],
+    ["Kobylka zelená", "Tettigonia viridissima", 0, [], "Hmyz"],
+    ["Kohoutek luční", "Silene flos-cuculi", 0, [], "Byliny"],
+    ["Kokoška", "Capsella", 1, [], "Byliny"],
+    ["Kokoška pastuší tobolka", "Capsella bursa-pastoris", 0, ["kokoskacapsellabursapastoris"], "Byliny"],
+    ["Koljuška tříostná", "Gasterosteus aculeatus", 0, [], "Ryby"],
+    ["Koniklec", "Pulsatilla", 1, [], "Byliny"],
+    ["Konipas bílý", "Motacilla alba", 0, [], "Ptáci"],
+    ["Konipas horský", "Motacilla cinerea", 0, [], "Ptáci"],
+    ["Kontryhel pastvinný", "Alchemilla monticola", 0, [], "Byliny"],
+    ["Konvalinka", "Convallaria", 1, ["konvalin"], "Byliny"],
+    ["Konvalinka vonná", "Convallaria majalis", 0, [], "Byliny"],
+    ["Kopretina bílá", "Leucanthemum vulgare", 0, [], "Byliny"],
+    ["Kopřiva dvoudomá", "Urtica dioica", 0, ["koprivadoudoma"], "Byliny"],
+    ["Kormorán velký", "Phalacrocorax carbo", 0, [], "Ptáci"],
+    ["Koroptev polní", "Perdix perdix", 0, ["koroptevpolnixxxkoroptvedse"], "Ptáci"],
+    ["Kos černý", "Turdus merula", 0, [], "Ptáci"],
+    ["Kosatec sibiřský", "Iris sibirica", 0, [], "Byliny"],
+    ["Kosatec žlutý", "Iris pseudacorus", 0, [], "Byliny"],
+    ["Kostival lékařský", "Symphytum officinale", 0, [], "Byliny"],
+    ["Králík divoký", "Oryctolagus cuniculus", 0, ["kralikdivokybilyspodekocasu"], "Savci"],
+    ["Křeček polní", "Cricetus cricetus", 0, ["krecekpolnia"], "Savci"],
+    ["Křepelka polní", "Coturnix coturnix", 0, [], "Ptáci"],
+    ["Křivka obecná", "Loxia curvirostra", 0, ["krivkaobecnakrivkadse", "krivkaobecnaxxxkrivka"], "Ptáci"],
+    ["Krtek obecný", "Talpa europaea", 0, [], "Savci"],
+    ["Krvavec toten", "Sanguisorba officinalis", 0, [], "Byliny"],
+    ["Kudlanka nábožná", "Mantis religiosa", 0, [], "Hmyz"],
+    ["Kukačka obecná", "Cuculus canorus", 0, [], "Ptáci"],
+    ["Kuklík městský", "Geum urbanum", 0, [], "Byliny"],
+    ["Pestřec", "Scleroderma", 1, [], "Houby"],
+    ["Platan", "Platanus", 1, [], "Stromy"],
+    ["Plavuň vidlačka", "Lycopodium clavatum", 0, ["plavunlycopodiumclavatum", "plavunvildacka"], "Kapraďorosty"],
+    ["Plicník lékařský", "Pulmonaria officinalis", 0, [], "Byliny"],
+    ["Plochule křehká", "Polydesmus complanatus", 0, ["plochulekrehkaxxx"], "Ostatní bezobratlí"],
+    ["Ploník", "Polytrichum", 1, ["plonikpolytrichumformherb"], "Mechorosty"],
+    ["Plotice obecná", "Rutilus rutilus", 0, [], "Ryby"],
+    ["Podbílek šupinatý", "Lathraea squamaria", 0, [], "Byliny"],
+    ["Podběl lékařský", "Tussilago farfara", 0, [], "Byliny"],
+    ["Polák chocholačka", "Aythya fuligula", 0, [], "Ptáci"],
+    ["Polák velký", "Aythya ferina", 0, [], "Ptáci"],
+    ["Ploník obecný", "Polytrichum commune", 0, ["polytrichumcommune"], "Mechorosty"],
+    ["Pomněnka lesní", "Myosotis sylvatica", 0, ["pomnenkales"], "Byliny"],
+    ["Pomněnka", "Myosotis", 1, ["pomnenklajah"], "Byliny"],
+    ["Popenec obecný", "Glechoma hederacea", 0, ["popenecob"], "Byliny"],
+    ["Potápka malá", "Tachybaptus ruficollis", 0, [], "Ptáci"],
+    ["Potápka roháč", "Podiceps cristatus", 0, [], "Ptáci"],
+    ["Potkan", "Rattus norvegicus", 0, [], "Savci"],
+    ["Provazovka", "Usnea", 1, [], "Lišejníky"],
+    ["Prstnatec májový", "Dactylorhiza majalis", 0, [], "Byliny"],
+    ["Prvosenka jarní", "Primula veris", 0, ["prvosenkaprimulaverisx"], "Byliny"],
+    ["Pryskyřník prudký", "Ranunculus acris", 0, [], "Byliny"],
+    ["Pryšec chvojka", "Euphorbia cyparissias", 0, ["prysechvojka"], "Byliny"],
+    ["Pstruh duhový", "Oncorhynchus mykiss", 0, [], "Ryby"],
+    ["Ptačinec žabinec", "Stellaria media", 0, [], "Byliny"],
+    ["Ptačí zob", "Ligustrum", 1, [], "Keře a liány"],
+    ["Puštík obecný", "Strix aluco", 0, [], "Ptáci"],
+    ["Pýchavka obecná", "Lycoperdon perlatum", 0, [], "Houby"],
+    ["Přeslička lesní", "Equisetum sylvaticum", 0, [], "Kapraďorosty"],
+    ["Přeslička rolní", "Equisetum arvense", 0, [], "Kapraďorosty"],
+    ["Přástevník medvědí", "Arctia caja", 0, [], "Hmyz"],
+    ["Pšenice setá", "Triticum aestivum", 0, [], "Byliny"],
+    ["Racek chechtavý", "Chroicocephalus ridibundus", 0, [], "Ptáci"],
+    ["Rákosník obecný", "Acrocephalus scirpaceus", 0, ["rakosnikobecnyxxxa"], "Ptáci"],
+    ["Rákos obecný", "Phragmites australis", 0, [], "Byliny"],
+    ["Rašeliník", "Sphagnum", 1, [], "Mechorosty"],
+    ["Rdest vzplývavý", "Potamogeton natans", 0, ["rdestzplyvavy"], "Byliny"],
+    ["Rehek zahradní", "Phoenicurus phoenicurus", 0, ["rehekzahradnixa"], "Ptáci"],
+    ["Rehek domácí", "Phoenicurus ochruros", 0, [], "Ptáci"],
+    ["Rejsek obecný", "Sorex araneus", 0, ["rejsekob"], "Savci"],
+    ["Rmen smrdutý", "Anthemis cotula", 0, [], "Byliny"],
+    ["Ropucha obecná", "Bufo bufo", 0, [], "Obojživelníci"],
+    ["Ropucha zelená", "Bufotes viridis", 0, [], "Obojživelníci"],
+    ["Rosnatka", "Drosera", 1, [], "Byliny"],
+    ["Rosnatka okrouhlolistá", "Drosera rotundifolia", 0, [], "Byliny"],
+    ["Rosnička zelená", "Hyla arborea", 0, [], "Obojživelníci"],
+    ["Rozchodník ostrý", "Sedum acre", 0, [], "Byliny"],
+    ["Rozrazil", "Veronica", 1, [], "Byliny"],
+    ["Rožec rolní", "Cerastium arvense", 0, [], "Byliny"],
+    ["Rulík zlomocný", "Atropa bella-donna", 0, [], "Byliny"],
+    ["Ruměnice pospolná", "Pyrrhocoris apterus", 0, [], "Hmyz"],
+    ["Rybák obecný", "Sterna hirundo", 0, [], "Ptáci"],
+    ["Rybenka domácí", "Lepisma saccharinum", 0, [], "Hmyz"],
+    ["Růže převislá", "Rosa pendulina", 0, [], "Keře a liány"],
+    ["Růže šípková", "Rosa canina", 0, [], "Keře a liány"],
+    ["Saranče", "Acrididae", 1, [], "Hmyz"],
+    ["Sasanka hajní", "Anemone nemorosa", 0, [], "Byliny"],
+    ["Sasanka pryskyřníkovitá", "Anemone ranunculoides", 0, ["sasankapryskyr"], "Byliny"],
+    ["Sedmikráska chudobka", "Bellis perennis", 0, [], "Byliny"],
+    ["Šídlo modré", "Aeshna cyanea", 0, [], "Hmyz"],
+    ["Silenka nadmutá", "Silene vulgaris", 0, [], "Byliny"],
+    ["Skokan hnědý", "Rana temporaria", 0, ["skokanhnedyxrana"], "Obojživelníci"],
+    ["Skokan zelený", "Pelophylax esculentus", 0, [], "Obojživelníci"],
+    ["Škvor", "Dermaptera", 1, [], "Hmyz"],
+    ["Slepýš křehký", "Anguis fragilis", 0, [], "Plazi"],
+    ["Sleziník routička", "Asplenium ruta-muraria", 0, ["slezinikroutickaaspleniumrutamuraria"], "Kapraďorosty"],
+    ["Sleziník červený", "Asplenium trichomanes", 0, ["slezinikcervenyfalgueretagaditana"], "Kapraďorosty"],
+    ["Slípka zelenonohá", "Gallinula chloropus", 0, ["slipkazelenonohaxslipkadsm"], "Ptáci"],
+    ["Sluka lesní", "Scolopax rusticola", 0, ["slukalesnixxxfm"], "Ptáci"],
+    ["Slunečnice roční", "Helianthus annuus", 0, [], "Byliny"],
+    ["Smrk pichlavý", "Picea pungens", 0, [], "Stromy"],
+    ["Smrk ztepilý", "Picea abies", 0, [], "Stromy"],
+    ["Sněženka", "Galanthus", 1, [], "Byliny"],
+    ["Sněženka podsněžník", "Galanthus nivalis", 0, [], "Byliny"],
+    ["Sojka obecná", "Garrulus glandarius", 0, ["sojkaobecnaxxxa"], "Ptáci"],
+    ["Sova pálená", "Tyto alba", 0, [], "Ptáci"],
+    ["Špaček obecný", "Sturnus vulgaris", 0, [], "Ptáci"],
+    ["Splešťule blátivá", "Nepa cinerea", 0, [], "Hmyz"],
+    ["Srha říznačka", "Dactylis glomerata", 0, [], "Byliny"],
+    ["Srnec obecný", "Capreolus capreolus", 0, ["srnecob"], "Savci"],
+    ["Stehlík obecný", "Carduelis carduelis", 0, [], "Ptáci"],
+    ["Štika obecná", "Esox lucius", 0, [], "Ryby"],
+    ["Stínka lesní", "Trachelipus ratzeburgii", 0, [], "Ostatní bezobratlí"],
+    ["Stonožka", "Chilopoda", 1, [], "Ostatní bezobratlí"],
+    ["Stonožka škvorová", "Lithobius forficatus", 0, ["stonozkaskvotova"], "Ostatní bezobratlí"],
+    ["Straka obecná", "Pica pica", 0, [], "Ptáci"],
+    ["Strakapoud velký", "Dendrocopos major", 0, [], "Ptáci"],
+    ["Strnad obecný", "Emberiza citrinella", 0, ["strnadobecnyxxxb"], "Ptáci"],
+    ["Stulík žlutý", "Nuphar lutea", 0, [], "Byliny"],
+    ["Střevíčník", "Cypripedium", 1, [], "Byliny"],
+    ["Střevíčník pantoflíček", "Cypripedium calceolus", 0, [], "Byliny"],
+    ["Suchopýr úzkolistý", "Eriophorum angustifolium", 0, ["suchopyruzkolist"], "Byliny"],
+    ["Sumec velký", "Silurus glanis", 0, [], "Ryby"],
+    ["Svinule šestipásá", "Glomeris hexasticha", 0, [], "Ostatní bezobratlí"],
+    ["Svízel přítula", "Galium aparine", 0, [], "Byliny"],
+    ["Svlačec rolní", "Convolvulus arvensis", 0, [], "Byliny"],
+    ["Svízel vonný", "Galium odoratum", 0, ["svizelvonnymarinkavonna"], "Byliny"],
+    ["Sýček obecný", "Athene noctua", 0, [], "Ptáci"],
+    ["Sýkora babka", "Poecile palustris", 0, ["sykorababkaxxxparuspalustrisse"], "Ptáci"],
+    ["Sýkora koňadra", "Parus major", 0, [], "Ptáci"],
+    ["Sýkora modřinka", "Cyanistes caeruleus", 0, [], "Ptáci"],
+    ["Sysel obecný", "Spermophilus citellus", 0, [], "Savci"],
+    ["Sítina rozkladitá", "Juncus effusus", 0, [], "Byliny"],
+    ["Tařice skalní", "Aurinia saxatilis", 0, [], "Byliny"],
+    ["Tchoř tmavý", "Mustela putorius", 0, ["tchortmavyelbttn"], "Savci"],
+    ["Terčovka", "Parmelia", 1, [], "Lišejníky"],
+    ["Terčovník zední", "Xanthoria parietina", 0, ["tercovnikzed"], "Lišejníky"],
+    ["Tesařík", "Cerambycidae", 1, [], "Hmyz"],
+    ["Tetřev hlušec", "Tetrao urogallus", 0, ["tetrevhlusecxxximgmw"], "Ptáci"],
+    ["Tetřívek obecný", "Lyrurus tetrix", 0, [], "Ptáci"],
+    ["Tis", "Taxus", 1, ["tisciskpjas"], "Stromy"],
+    ["Tis červený", "Taxus baccata", 0, ["tistaxusbaccata"], "Stromy"],
+    ["Tolice vojtěška", "Medicago sativa", 0, [], "Byliny"],
+    ["Topol černý", "Populus nigra", 0, ["topolceny"], "Stromy"],
+    ["Topol osika", "Populus tremula", 0, [], "Stromy"],
+    ["Trnka obecná", "Prunus spinosa", 0, [], "Keře a liány"],
+    ["Trnovník akát", "Robinia pseudoacacia", 0, [], "Stromy"],
+    ["Ťuhýk obecný", "Lanius collurio", 0, [], "Ptáci"],
+    ["Třezalka skvrnitá", "Hypericum maculatum", 0, [], "Byliny"],
+    ["Třezalka tečkovaná", "Hypericum perforatum", 0, [], "Byliny"],
+    ["Užovka obojková", "Natrix natrix", 0, [], "Plazi"],
+    ["Užovka stromová", "Zamenis longissimus", 0, ["uzovkastromovaxuzovkastromova"], "Plazi"],
+    ["Užovka hladká", "Coronella austriaca", 0, [], "Plazi"],
+    ["Vážka ploská", "Libellula depressa", 0, [], "Hmyz"],
+    ["Veverka obecná", "Sciurus vulgaris", 0, ["veverkaob"], "Savci"],
+    ["Veš", "Anoplura", 1, [], "Hmyz"],
+    ["Vikev plotní", "Vicia sepium", 0, [], "Byliny"],
+    ["Vikev ptačí", "Vicia cracca", 0, [], "Byliny"],
+    ["Violka vonná", "Viola odorata", 0, [], "Byliny"],
+    ["Vlaštovka obecná", "Hirundo rustica", 0, ["vlastovkaobecnaxxxzhmw"], "Ptáci"],
+    ["Vlaštovičník větší", "Chelidonium majus", 0, [], "Byliny"],
+    ["Mák vlčí", "Papaver rhoeas", 0, ["vlcimak"], "Byliny"],
+    ["Vodní mor kanadský", "Elodea canadensis", 0, [], "Byliny"],
+    ["Vodoměrka", "Hydrometra", 1, [], "Hmyz"],
+    ["Volavka popelavá", "Ardea cinerea", 0, ["volavkapopelavaxc"], "Ptáci"],
+    ["Vrabec domácí", "Passer domesticus", 0, [], "Ptáci"],
+    ["Vrabec polní", "Passer montanus", 0, ["vrabecpolnivrabecpolni"], "Ptáci"],
+    ["Vrána černá", "Corvus corone", 0, ["vranaobecnacerna"], "Ptáci"],
+    ["Vraní oko", "Paris", 1, ["vrannioko"], "Byliny"],
+    ["Vratič obecný", "Tanacetum vulgare", 0, ["vratictanacetumvulgarehariliksoolikarohikeilas"], "Byliny"],
+    ["Vrba bílá", "Salix alba", 0, [], "Stromy"],
+    ["Vrba jíva", "Salix caprea", 0, [], "Stromy"],
+    ["Vrbka úzkolistá", "Epilobium angustifolium", 0, ["vrbkaepilobiumangustifolium"], "Byliny"],
+    ["Vydra říční", "Lutra lutra", 0, ["vydraric"], "Savci"],
+    ["Výr velký", "Bubo bubo", 0, [], "Ptáci"],
+    ["Václavka obecná", "Armillaria mellea", 0, ["vaclavkaob"], "Houby"],
+    ["Vážka (nymfa)", "Odonata", 1, [], "Hmyz"],
+    ["Vřes obecný", "Calluna vulgaris", 0, ["vresob"], "Keře a liány"],
+    ["Zajíc polní", "Lepus europaeus", 0, ["zajicpolnitmavyocaszezhoracernespickyusi", "zajicpolnixxx", "zajicpolnixxxcernekonceusi"], "Savci"],
+    ["Zběhovec plazivý", "Ajuga reptans", 0, [], "Byliny"],
+    ["Zemivka", "Geophilomorpha", 1, [], "Ostatní bezobratlí"],
+    ["Zlatobýl kanadský", "Solidago canadensis", 0, [], "Byliny"],
+    ["Zlatohlávek zlatý", "Cetonia aurata", 0, ["zlatohlavekzlatyxxximg"], "Hmyz"],
+    ["Zlatoočka obecná", "Chrysoperla carnea", 0, [], "Hmyz"],
+    ["Žluna zelená", "Picus viridis", 0, [], "Ptáci"],
+    ["Zmije obecná", "Vipera berus", 0, [], "Plazi"],
+    ["Znakoplavka obecná", "Notonecta glauca", 0, [], "Hmyz"],
+    ["Zvonek zelený", "Chloris chloris", 0, [], "Ptáci"],
+    ["Zvonek broskvolistý", "Campanula persicifolia", 0, [], "Byliny"],
+    ["Zvonek okrouhlolistý", "Campanula rotundifolia", 0, [], "Byliny"],
+    ["Záraza bílá", "Orobanche alba", 0, [], "Byliny"],
+    ["Upolín nejvyšší", "Trollius altissimus", 0, [], "Byliny"],
+    ["Černohlávek obecný", "Prunella vulgaris", 0, [], "Byliny"],
+    ["Černýš hajní", "Melampyrum nemorosum", 0, [], "Byliny"],
+    ["Černýš luční", "Melampyrum pratense", 0, [], "Byliny"],
+    ["Čičorka pestrá", "Securigera varia", 0, [], "Byliny"],
+    ["Řebříček obecný", "Achillea millefolium", 0, [], "Byliny"],
+    ["Šalvěj luční", "Salvia pratensis", 0, [], "Byliny"],
+    ["Šeřík obecný", "Syringa vulgaris", 0, [], "Keře a liány"],
+    ["Štírovník růžkatý", "Lotus corniculatus", 0, [], "Byliny"],
+    ["Šváb obecný", "Blatta orientalis", 0, [], "Hmyz"],
+    ["Šťavel kyselý", "Oxalis acetosella", 0, [], "Byliny"],
+    ["Žížala", "Lumbricidae", 1, ["zizalaminocaeue"], "Ostatní bezobratlí"]
+  ]){
+    const entry={name,latin,partial,group};
+    for(const key of [compactName(name),compactName(latin),...aliases])speciesIndex.set(key,entry);
+  }
+  const lookupFile=file=>speciesIndex.get(compactName(cleanFilenameStem(file)));
+  const plants=new Set(['Stromy','Byliny','Keře a liány','Kapraďorosty','Mechorosty']);
+  function ensureGroup(name){
+    const parent=plants.has(name)?ensureGroup('Rostliny'):null;
+    let group=folders.find(f=>speciesKey(f.name)===speciesKey(name));
+    if(!group){group={id:'folder_'+uid(),name};folders.push(group);}
+    if(parent)group.parentId=parent.id;
+    return group;
+  }
+  function inFolder(c,id){
+    if(id==='all')return true;
+    if(id==='none')return !c.folderId;
+    return c.folderId===id||folders.some(f=>f.id===c.folderId&&f.parentId===id);
+  }
+  function matchCard(c){
+    if(c.manualName||c.namesVersion===11)return;
+    const local=(c.photos||[]).filter(p=>p.type==='local'&&p.fileName);
+    const matches=new Set(local.map(p=>lookupFile(p.fileName)));
+    const byName=speciesIndex.get(compactName(c.name));
+    const entry=local.length?[...matches][0]:byName;
+    if(!entry&&matches.size<=1){if(byName)c.folderId=ensureGroup(byName.group).id;c.namesVersion=11;return;}
+    c.namesVersion=11;
+    if(entry&&matches.size<=1)c.folderId=ensureGroup(entry.group).id;
+    if(matches.size>1||(byName!==entry&&!local.some(p=>compactName(cleanFilenameStem(p.fileName))===compactName(c.name)))||c.latin&&speciesKey(c.latin)!==speciesKey(entry.latin)){
+      c.nameReview='Ověř název podle fotky';return;
+    }
+    c.nameReview=entry.partial?'Určeno jen přibližně':'';
+    c.name=entry.name;c.latin=entry.latin;
+  }
+  function migrateNames(){
+    if(!cards.some(c=>!c.manualName&&c.namesVersion!==11))return;
+    const old=localStorage.getItem(STORE_KEY);
+    if(!old)return;
+    try{
+      const snapshot=STORE_KEY+'-before11';
+      if(!localStorage.getItem(snapshot))localStorage.setItem(snapshot,old);
+      cards.forEach(matchCard);
+      mergeCardsByTaxon(true);
+      localStorage.setItem(STORE_KEY,JSON.stringify({cards,folders,updatedAt:new Date().toISOString()}));
+    }catch(error){load();alert('Opravu názvů se nepodařilo uložit. Původní seznam zůstal zachovaný.');}
+  }
   function resolveFilenameName(filename){
+    const entry=lookupFile(filename);
+    if(entry)return {name:entry.name,confidence:entry.partial?'check':'known',note:entry.latin+(entry.partial?' · ověř druh podle fotky':'')};
     const stem=cleanFilenameStem(filename);const key=speciesKey(stem);
     if(!key)return {name:'',confidence:'check',note:'Po odstranění čísel nezůstal žádný název.'};
     // Nejprve porovnej celý název jako jeden řetězec: mezery a diakritika nehrají roli.
@@ -253,10 +644,11 @@
     return {name:capitalizeSpecies(separated),confidence:'check',note:'Název nebyl ve tvém seznamu. Doplň nebo oprav český název.'};
   }
 
-  function mergeCardsByTaxon(){
+  function mergeCardsByTaxon(migration=false){
     const merged=[];const index=new Map();
     for(const card of cards){
-      const taxonKey=card.latin?`latin:${speciesKey(card.latin)}`:(card.taxonId?`taxon:${card.taxonId}`:`name:${speciesKey(card.name)}`);
+      if(card.nameReview||card.manualName||(migration&&(!card.latin||!speciesIndex.has(compactName(card.name))))){merged.push(card);continue;}
+      const taxonKey=JSON.stringify(card.folderId||'')+'|'+(card.latin?`latin:${speciesKey(card.latin)}`:(card.taxonId?`taxon:${card.taxonId}`:`name:${speciesKey(card.name)}`));
       const target=index.get(taxonKey);
       if(!target){index.set(taxonKey,card);merged.push(card);continue;}
       if(!target.latin&&card.latin)target.latin=card.latin;
@@ -265,6 +657,7 @@
       const seen=new Set(target.photos.map(photo=>photo.type==='local'?`local:${photo.key}`:`remote:${photo.url||photo.page}`));
       for(const photo of card.photos){const photoKey=photo.type==='local'?`local:${photo.key}`:`remote:${photo.url||photo.page}`;if(!seen.has(photoKey)){target.photos.push(photo);seen.add(photoKey);}}
       target.known=(target.known||0)+(card.known||0);target.unknown=(target.unknown||0)+(card.unknown||0);target.reps=Math.max(target.reps||0,card.reps||0);
+      target.interval=Math.max(target.interval||0,card.interval||0);
       target.due=target.due&&card.due?Math.min(target.due,card.due):(target.due||card.due||0);
     }
     cards=merged;
@@ -304,6 +697,9 @@
   function repairKnown(){
     let changed=false;
     for(const c of cards){
+      if(c.manualName||c.nameReview)continue;
+      matchCard(c);
+      if(c.nameReview)continue;
       const key=speciesKey(c.name).replace(/\d/g,'');
       if(!latinByKey.has(key)||c.latin&&speciesKey(c.latin)!==speciesKey(latinByKey.get(key)))continue;
       if(c.name!==EXACT_CZECH_NAMES[key]||!c.latin){
@@ -333,8 +729,8 @@
 
   async function fillMissingLatinNames(force=false){
     repairKnown();if(latinLookupRunning)return;
-    const pending=cards.filter(card=>!card.latin&&(!card.latinLookupTriedAt||force));
-    if(!pending.length){renderLibrary();$('latinLookupStatus').textContent=cards.some(card=>card.latin)?'Latinské názvy jsou vyplněné nebo už byly zkusmo dohledány. Nevyřešené názvy lze upravit ručně.':'V seznamu nejsou druhy bez latinského názvu.';return;}
+    const pending=cards.filter(card=>!card.nameReview&&!card.latin&&(!card.latinLookupTriedAt||force));
+    if(!pending.length){save();renderLibrary();$('latinLookupStatus').textContent=cards.some(card=>card.latin)?'Latinské názvy jsou vyplněné nebo už byly zkusmo dohledány. Nevyřešené názvy lze upravit ručně.':'V seznamu nejsou druhy bez latinského názvu.';return;}
     latinLookupRunning=true;const button=$('latinLookupBtn');button.disabled=true;const total=pending.length;let done=0,matched=0,notFound=0,errors=0;
     $('latinLookupStatus').textContent=`Dohledávám latinské názvy: 0 / ${pending.length}…`;
     const workers=Array.from({length:1},async()=>{
@@ -343,7 +739,7 @@
         catch(e){card.latinLookupStatus='error';errors++;}
         card.latinLookupTriedAt=Date.now();done++;
         if(done%10===0)save();
-        if(browsing&&currentCard()===card){$('answerName').textContent=card.name;$('answerLatin').textContent=card.latin;}
+        if(browsing&&currentCard()===card){$('answerName').textContent=card.name;$('answerLatin').textContent=displayLatin(card);}
         $('latinLookupStatus').textContent=`Dohledávání latinských názvů: ${done} / ${total} · nalezeno ${matched}…`;
         button.textContent=`Dohledávám ${done}…`;
         await new Promise(resolve=>setTimeout(resolve,1050));
@@ -356,7 +752,7 @@
   function mastered(){return cards.filter(c=>c.reps>=3).length;}
   function scopedCards(){
     const scope=$('practiceFolder')?.value||'all';
-    return cards.filter(card=>scope==='all'||(scope==='none'?!card.folderId:card.folderId===scope));
+    return cards.filter(card=>inFolder(card,scope));
   }
   function updatePracticeScopeInfo(){
     const selected=scopedCards();const due=selected.filter(card=>!card.due||card.due<=Date.now());
@@ -413,7 +809,7 @@
     currentCardId=feed[pos];
     const c=currentCard();
     $('answerName').textContent=c.name;
-    $('answerLatin').textContent=c.latin||'';
+    $('answerLatin').textContent=displayLatin(c);
     $('answerArea').classList.remove('hidden');
     $('gradeArea').classList.add('hidden');
     $('revealArea').classList.add('hidden');
@@ -465,10 +861,11 @@
     const next=queue.shift();currentCardId=next.id;revealed=false;
     const card=cards.find(c=>c.id===currentCardId);if(!card){showNextCard();return;}
     $('sessionCount').textContent=sessionDone+' / '+sessionTotal;$('sessionProgress').style.width=(sessionDone/Math.max(1,sessionTotal))*100+'%';
-    $('answerArea').classList.add('hidden');$('revealArea').classList.remove('hidden');$('gradeArea').classList.add('hidden');$('answerName').textContent=card.name;$('answerLatin').textContent=card.latin;
+    $('answerArea').classList.add('hidden');$('revealArea').classList.remove('hidden');$('gradeArea').classList.add('hidden');$('answerName').textContent=card.name;$('answerLatin').textContent=displayLatin(card);
     $('prevPhoto').disabled=true;$('nextPhoto').disabled=false;
     loadPhoto(card);
   }
+  function displayLatin(c){return [c.latin,c.nameReview].filter(Boolean).join(' · ');}
   function currentCard(){return cards.find(c=>c.id===currentCardId);}
   async function searchPhotos(card){
     const term=card.latin||card.name;const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:term,gsrnamespace:'6',gsrlimit:'15',prop:'imageinfo',iiprop:'url',iiurlwidth:'1100',format:'json',origin:'*'});
@@ -516,8 +913,9 @@
     save();sessionDone++;updateStats();showNextCard();
   }
   function folderName(id){return folders.find(folder=>folder.id===id)?.name||'';}
-  function folderSpeciesCount(id){return cards.filter(card=>id==='none'?!card.folderId:card.folderId===id).length;}
-  function sortedFolders(){return folders.slice().sort((a,b)=>a.name.localeCompare(b.name,'cs',{sensitivity:'base'}));}
+  function folderSpeciesCount(id){return cards.filter(card=>inFolder(card,id)).length;}
+  function sortedFolders(){const path=f=>f.parentId?folderName(f.parentId)+' / '+f.name:f.name;
+    return folders.slice().sort((a,b)=>path(a).localeCompare(path(b),'cs',{sensitivity:'base'}));}
   function fillFolderSelect(select, selectedValue='', firstLabel='Bez složky', firstValue=''){
     if(!select)return;
     select.innerHTML='';
@@ -533,7 +931,7 @@
     html+='<div class="folder-tree-children"><div class="folder-tree-heading">Složky</div>';
     for(const folder of sortedFolders()){
       const count=folderSpeciesCount(folder.id);
-      html+=`<button type="button" class="folder-node child ${active===folder.id?'active':''}" data-folder="${escapeHtml(folder.id)}"><span>📁</span><span class="folder-node-label">${escapeHtml(folder.name)}</span><span class="folder-node-count">${count}</span></button>`;
+      html+=`<button type="button" class="folder-node child ${active===folder.id?'active':''}" style="${folder.parentId?'margin-left:18px;width:calc(100% - 18px)':''}" data-folder="${escapeHtml(folder.id)}"><span>📁</span><span class="folder-node-label">${escapeHtml(folder.name)}</span><span class="folder-node-count">${count}</span></button>`;
     }
     const noneCount=folderSpeciesCount('none');
     html+=`<button type="button" class="folder-node child ${active==='none'?'active':''}" data-folder="none"><span>📄</span><span class="folder-node-label">Bez složky</span><span class="folder-node-count">${noneCount}</span></button></div>`;
@@ -544,7 +942,7 @@
     filter.innerHTML='';
     const addOption=(value,label)=>{const option=document.createElement('option');option.value=value;option.textContent=label;filter.appendChild(option);};
     addOption('all',`Všechny druhy (${cards.length})`);addOption('none',`Bez složky (${folderSpeciesCount('none')})`);
-    sortedFolders().forEach(folder=>addOption(folder.id,`${folder.name} (${folderSpeciesCount(folder.id)})`));
+    sortedFolders().forEach(folder=>addOption(folder.id,`${folder.parentId?'↳ ':''}${folder.name} (${folderSpeciesCount(folder.id)})`));
     filter.value=[...filter.options].some(option=>option.value===filterValue)?filterValue:'all';
     const practice=$('practiceFolder');
     if(practice){
@@ -552,7 +950,7 @@
       const addPracticeOption=(value,label)=>{const option=document.createElement('option');option.value=value;option.textContent=label;practice.appendChild(option);};
       addPracticeOption('all',`Všechny druhy (${cards.length})`);
       addPracticeOption('none',`Bez složky (${folderSpeciesCount('none')})`);
-      sortedFolders().forEach(folder=>addPracticeOption(folder.id,`${folder.name} (${folderSpeciesCount(folder.id)})`));
+      sortedFolders().forEach(folder=>addPracticeOption(folder.id,`${folder.parentId?'↳ ':''}${folder.name} (${folderSpeciesCount(folder.id)})`));
       practice.value=[...practice.options].some(option=>option.value===practiceValue)?practiceValue:'all';
     }
     fillFolderSelect($('folderField'),$('folderField')?.value||'');
@@ -584,11 +982,15 @@
   }
   function visibleCards(){
     const query=normalize($('searchInput').value);const folder=$('folderFilter').value||'all';
-    return cards.filter(c=>normalize(c.name+' '+c.latin).includes(query)&&(folder==='all'||(folder==='none'?!c.folderId:c.folderId===folder)));
+    return cards.filter(c=>(!$('reviewOnly').checked||c.nameReview)&&normalize(c.name+' '+c.latin).includes(query)&&inFolder(c,folder));
   }
   function renderLibrary(){
     renderFolderControls();
     const folder=$('folderFilter').value||'all';const sort=$('sortSelect').value||'az';
+    const remaining=cards.filter(c=>c.nameReview).length;
+    $('reviewNumber').textContent='('+remaining+')';
+    if(!remaining)$('reviewOnly').checked=false;
+    $('reviewLabel').classList.toggle('hidden',!remaining);
     const filtered=visibleCards();
     filtered.sort((a,b)=>{if(sort==='folder'){const byFolder=folderName(a.folderId).localeCompare(folderName(b.folderId),'cs');if(byFolder)return byFolder;}const byName=a.name.localeCompare(b.name,'cs',{sensitivity:'base'});return sort==='za'?-byName:byName;});
     for(const id of [...selectedCardIds])if(!cards.some(card=>card.id===id))selectedCardIds.delete(id);
@@ -596,13 +998,13 @@
     $('speciesList').innerHTML='';$('libraryEmpty').classList.toggle('hidden',cards.length>0);
     for(const c of filtered){
       const div=document.createElement('div');div.className='item';const photo=c.photos.find(p=>p.type!=='local'&&p.url)?.url;const localCount=c.photos.filter(p=>p.type==='local').length;const group=folderName(c.folderId);
-      div.innerHTML=`<input class="item-select" type="checkbox" data-select="${escapeHtml(c.id)}" aria-label="Vybrat ${escapeHtml(c.name)}" ${selectedCardIds.has(c.id)?'checked':''}><div class="thumb">${photo?`<img src="${escapeHtml(photo)}" alt="">`:(localCount?'📷':'🌿')}</div><div class="item-main"><strong>${escapeHtml(c.name)}</strong><em>${escapeHtml(c.latin||'Latinský název není vyplněn')}${group?' · '+escapeHtml(group):''}</em></div><span class="photo-count">${c.photos.length?`${c.photos.length} foto`:''}</span><span class="badge">${c.reps>=3?'Naučeno':c.known?'Rozkoukáno':'Nové'}</span><div class="item-actions"><button class="iconbtn item-move" data-move="${escapeHtml(c.id)}" title="Přesunout do složky" aria-label="Přesunout ${escapeHtml(c.name)}">↗</button><button class="iconbtn" data-edit="${escapeHtml(c.id)}" title="Upravit">✎</button><button class="iconbtn" data-delete="${escapeHtml(c.id)}" title="Smazat">×</button></div>`;
+      div.innerHTML=`<input class="item-select" type="checkbox" data-select="${escapeHtml(c.id)}" aria-label="Vybrat ${escapeHtml(c.name)}" ${selectedCardIds.has(c.id)?'checked':''}><div class="thumb">${photo?`<img src="${escapeHtml(photo)}" alt="">`:(localCount?'📷':'🌿')}</div><div class="item-main"><strong>${escapeHtml(c.name)}</strong>${c.nameReview?'<em style="color:#925410">Ke kontrole · '+escapeHtml(c.nameReview)+'</em>':''}<em>${escapeHtml(c.latin||'Latinský název není vyplněn')}${group?' · '+escapeHtml(group):''}</em></div><span class="photo-count">${c.photos.length?`${c.photos.length} foto`:''}</span><span class="badge">${c.reps>=3?'Naučeno':c.known?'Rozkoukáno':'Nové'}</span><div class="item-actions"><button class="iconbtn item-move" data-move="${escapeHtml(c.id)}" title="Přesunout do složky" aria-label="Přesunout ${escapeHtml(c.name)}">↗</button><button class="iconbtn" data-edit="${escapeHtml(c.id)}" title="Upravit">✎</button><button class="iconbtn" data-delete="${escapeHtml(c.id)}" title="Smazat">×</button></div>`;
       $('speciesList').appendChild(div);
     }
     if(cards.length&&!filtered.length){
       const title=folder==='all'?'Nic jsem nenašel.':folder==='none'?'V této části nejsou žádné nezařazené druhy.':'Tahle složka je zatím prázdná.';
       $('speciesList').innerHTML=`<div class="empty"><div class="emoji">${folder==='all'?'🔎':'📂'}</div><h3>${title}</h3><p>${folder==='all'?'Zkus upravit hledaný výraz.':'Druhy můžeš přesunout sem z celého seznamu. Ostatní druhy zůstávají v části „Všechny druhy“.'}</p><button class="btn secondary" id="showAllSpeciesBtn" type="button">Zobrazit všechny druhy</button></div>`;
-      $('showAllSpeciesBtn').onclick=()=>{$('folderFilter').value='all';$('searchInput').value='';renderLibrary();};
+      $('showAllSpeciesBtn').onclick=()=>{$('reviewOnly').checked=false;$('folderFilter').value='all';$('searchInput').value='';renderLibrary();};
     }
     $('speciesList').querySelectorAll('[data-select]').forEach(input=>input.onchange=()=>{if(input.checked)selectedCardIds.add(input.dataset.select);else selectedCardIds.delete(input.dataset.select);updateBulkMoveUI();});
     $('speciesList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openModal(b.dataset.edit));
@@ -632,7 +1034,8 @@
   function openModal(id=null){editingId=id;const c=id?cards.find(x=>x.id===id):null;$('modalTitle').textContent=c?'Upravit druh':'Přidat druh';$('nameField').value=c?.name||'';$('latinField').value=c?.latin||'';renderFolderControls();$('folderField').value=c?.folderId||'';$('editModal').classList.remove('hidden');$('nameField').focus();}
   function closeModal(){$('editModal').classList.add('hidden');editingId=null;}
   function saveModal(){const name=$('nameField').value.trim(),latin=$('latinField').value.trim(),folderId=$('folderField').value||'';if(!name){alert('Vyplň český název.');return;}
-    if(editingId){const c=cards.find(x=>x.id===editingId);if(c){const nameChanged=normalize(c.name)!==normalize(name),latinChanged=normalize(c.latin)!==normalize(latin);c.name=name;c.latin=latin;c.folderId=folderId;if(latinChanged){c.taxonId=null;c.taxonRank='';c.latinLookupTriedAt=0;}else if(nameChanged&&!latin)c.latinLookupTriedAt=0;if(currentCardId===c.id){$('answerName').textContent=c.name;$('answerLatin').textContent=c.latin;}}}
+    if(editingId){const c=cards.find(x=>x.id===editingId);if(c){const nameChanged=normalize(c.name)!==normalize(name),latinChanged=normalize(c.latin)!==normalize(latin);if(nameChanged||latinChanged||c.nameReview){c.manualName=true;c.nameReview='';c.namesVersion=11;}
+      c.name=name;c.latin=latin;c.folderId=folderId;if(latinChanged){c.taxonId=null;c.taxonRank='';c.latinLookupTriedAt=0;}else if(nameChanged&&!latin)c.latinLookupTriedAt=0;if(currentCardId===c.id){$('answerName').textContent=c.name;$('answerLatin').textContent=displayLatin(c);}}}
     else addCards([{name,latin,folderId}]);save();closeModal();renderLibrary();updateStats();}
   function blobToDataURL(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});}
   function dataURLToBlob(dataUrl){const [meta,data]=dataUrl.split(',');const mime=(meta.match(/data:([^;]+)/)||[])[1]||'image/jpeg';const binary=atob(data);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return new Blob([bytes],{type:mime});}
@@ -654,7 +1057,7 @@
           if(source.localPhotoFiles&&typeof source.localPhotoFiles==='object'){for(const [key,data] of Object.entries(source.localPhotoFiles))await putLocalPhoto(key,dataURLToBlob(data));}
           else if(source.localPhotoData){await putLocalPhoto(card.id,dataURLToBlob(source.localPhotoData));if(!card.photos.some(photo=>photo.type==='local'))card.photos.unshift({type:'local',key:card.id,fileName:card.localPhotoFile||'Obnovená fotografie.jpg'});}
         }
-        cards.forEach(card=>{card.photos=(card.photos||[]).map(photo=>({...photo,type:photo.type||'remote'}));});mergeCardsByTaxon();save();updateStats();renderLibrary();alert('Záloha včetně všech fotografií byla obnovena.');}
+        cards.forEach(card=>{card.photos=(card.photos||[]).map(photo=>({...photo,type:photo.type||'remote'}));});cards.forEach(matchCard);mergeCardsByTaxon();save();updateStats();renderLibrary();alert('Záloha včetně všech fotografií byla obnovena.');}
       else{const result=addCards(parseLines(text));alert(`Přidáno ${result.added} druhů. Přeskočeno duplicit: ${result.skipped}.`);fillMissingLatinNames();}
     }catch(e){alert('Soubor se nepodařilo načíst: '+e.message);}finally{target.value='';}}
   function showPhotoImport(files){
@@ -679,7 +1082,9 @@
         const input=inputs[index];const item=photoImportCandidates[Number(input.dataset.photoNameIndex)];const name=input.value.trim();
         if(!item||!name){skipped++;continue;}
         const nameKey=speciesKey(name);const sourceCard=item.cardId&&speciesKey(name)===speciesKey(item.name)?cards.find(c=>c.id===item.cardId):null;
-        let card=sourceCard||cards.find(c=>speciesKey(c.name)===nameKey||(c.latin&&speciesKey(c.latin)===nameKey));
+        const partial=lookupFile(item.file.name)?.partial&&name===item.name;
+        let card=sourceCard||cards.find(c=>(speciesKey(c.name)===nameKey||(c.latin&&speciesKey(c.latin)===nameKey))&&
+          (!partial||!c.photos?.length||c.photos.some(p=>compactName(cleanFilenameStem(p.fileName))===compactName(cleanFilenameStem(item.file.name)))));
         if(!card){card={id:uid(),name,latin:'',taxonId:null,photos:[],photoIndex:0,reps:0,interval:0,due:0,known:0,unknown:0};cards.push(card);added++;}
         else{updated++;}
         card.photos=Array.isArray(card.photos)?card.photos:[];
@@ -688,12 +1093,13 @@
         if(duplicate){skipped++;continue;}
         const localKey=`${card.id}::${uid()}`;
         card.photos.unshift({type:'local',key:localKey,fileName:item.file.name,size:item.file.size,lastModified:item.file.lastModified||0,sourcePath});
+        if(name!==item.name)card.manualName=true;
         card.localPhotoFile=item.file.name;card.photoIndex=0;photoEntries.push([localKey,item.file]);
         if((index+1)%25===0){button.textContent=`Připravuji ${index+1} / ${inputs.length}`;await new Promise(resolve=>setTimeout(resolve,0));}
       }
       button.textContent=`Ukládám ${photoEntries.length} fotografií…`;
       await putLocalPhotos(photoEntries);
-      mergeCardsByTaxon();save();updateStats();renderLibrary();closePhotoImport();
+      cards.forEach(matchCard);mergeCardsByTaxon();save();updateStats();renderLibrary();closePhotoImport();
       alert(`Hotovo. Nové druhy: ${added}. Fotografie přidané ke kartičkám: ${photoEntries.length}. Přeskočeno: ${skipped}. Více fotek stejného druhu je nyní v jedné kartičce.`);
       fillMissingLatinNames();
     }catch(e){alert('Import se nepodařilo dokončit: '+e.message+'\nZkontroluj volné místo v úložišti zařízení.');}
@@ -710,14 +1116,14 @@
   $('closePhotoImport').onclick=closePhotoImport;$('cancelPhotoImport').onclick=closePhotoImport;$('confirmPhotoImport').onclick=commitPhotoImport;
   $('photoImportModal').addEventListener('click',e=>{if(e.target===$('photoImportModal'))closePhotoImport();});
   $('startHome').onclick=()=>startSession('due');$('reviewBtn').onclick=()=>startSession('due');$('allBtn').onclick=()=>startSession('all');$('exitStudy').onclick=()=>showTab('home');$('revealBtn').onclick=reveal;$('wrongBtn').onclick=()=>grade(false);$('rightBtn').onclick=()=>grade(true);$('nextPhoto').onclick=()=>changePhoto(1);$('prevPhoto').onclick=()=>changePhoto(-1);
-  $('searchInput').oninput=renderLibrary;$('folderFilter').onchange=renderLibrary;$('sortSelect').onchange=renderLibrary;$('practiceFolder').onchange=updatePracticeScopeInfo;$('newFolderBtn').onclick=createFolder;$('saveFolderBtn').onclick=saveNewFolder;$('closeFolderModal').onclick=closeFolderModal;$('cancelFolderModal').onclick=closeFolderModal;$('newFolderName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveNewFolder();}});$('folderModal').addEventListener('click',e=>{if(e.target===$('folderModal'))closeFolderModal();});
+  $('reviewOnly').onchange=renderLibrary;$('searchInput').oninput=renderLibrary;$('folderFilter').onchange=renderLibrary;$('sortSelect').onchange=renderLibrary;$('practiceFolder').onchange=updatePracticeScopeInfo;$('newFolderBtn').onclick=createFolder;$('saveFolderBtn').onclick=saveNewFolder;$('closeFolderModal').onclick=closeFolderModal;$('cancelFolderModal').onclick=closeFolderModal;$('newFolderName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveNewFolder();}});$('folderModal').addEventListener('click',e=>{if(e.target===$('folderModal'))closeFolderModal();});
   $('folderTree').addEventListener('click',e=>{const button=e.target.closest('[data-folder]');if(!button)return;$('folderFilter').value=button.dataset.folder;renderLibrary();});
   $('selectVisibleBtn').onclick=selectVisibleCards;$('clearSelectionBtn').onclick=clearSelection;$('bulkMoveFolder').onchange=updateBulkMoveUI;$('bulkMoveBtn').onclick=moveSelectedCards;
   $('closeMoveModal').onclick=closeMoveModal;$('cancelMoveModal').onclick=closeMoveModal;$('confirmMoveCard').onclick=confirmMoveCard;$('moveModal').addEventListener('click',e=>{if(e.target===$('moveModal'))closeMoveModal();});
   $('editStudyCard').onclick=()=>{const card=currentCard();if(card)openModal(card.id);};$('addOneBtn').onclick=()=>openModal();$('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;$('saveCardBtn').onclick=()=>{saveModal();fillMissingLatinNames();};$('goImportBtn').onclick=()=>showTab('home');$('exportBtn').onclick=exportBackup;$('backupInput').onchange=e=>importFile(e.target.files[0],e.target);
   $('editModal').addEventListener('click',e=>{if(e.target===$('editModal'))closeModal();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('moveModal').classList.contains('hidden'))closeMoveModal();else if(!$('folderModal').classList.contains('hidden'))closeFolderModal();else if(!$('editModal').classList.contains('hidden'))closeModal();}});
-  load();try{if(!localStorage.getItem(STORE_KEY+'-names10')){repairKnown();localStorage.setItem(STORE_KEY+'-names10','1');}}catch(e){console.warn(e);}renderFolderControls();updateStats();
+  load();migrateNames();renderFolderControls();updateStats();
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline cache se nepodařilo zapnout',err));}
 })();
 </script>

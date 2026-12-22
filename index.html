@@ -37,6 +37,7 @@
 #fieldMark{margin-top:9px;text-align:left;background:#edf5eb;border-left:3px solid #639153;border-radius:4px 10px 10px 4px;padding:8px 12px;color:#234332;font-size:15px;line-height:1.35}
 #fieldMark strong{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px;color:#496c40}
 .browsing #photoFrame{height:clamp(170px,calc(100svh - 475px),510px)}
+.browsing #answerArea #answerCaption.showFolder{display:block;margin-bottom:4px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -101,7 +102,7 @@
       <section class="panel" style="padding:14px">
         <div class="photo-frame" id="photoFrame"><div class="photo-placeholder"><span class="emoji">🌿</span><p>Fotografie se načte, až otevřeš kartičku.</p></div></div>
         <div class="photo-credit"><span id="photoStatus">Zdroj fotografií: Wikimedia Commons</span><span class="row" style="gap:10px"><button class="iconbtn" id="prevPhoto" title="Předchozí fotografie">‹</button><button class="iconbtn" id="nextPhoto" title="Další fotografie">Další foto ↻</button></span></div>
-        <div id="answerArea" class="answer hidden"><div class="eyebrow" style="color:#718077;opacity:1">Odpověď</div><div class="answer-title-row"><h2 id="answerName"></h2><button class="iconbtn study-edit" id="editStudyCard" type="button" title="Upravit název a údaje této kartičky">✎ Upravit</button></div><div class="latin" id="answerLatin"></div><div id="fieldMark" class="hidden"><strong>Poznávací znak</strong><span id="traitText"></span></div></div>
+        <div id="answerArea" class="answer hidden"><div class="eyebrow" id="answerCaption" style="color:#718077;opacity:1">Odpověď</div><div class="answer-title-row"><h2 id="answerName"></h2><button class="iconbtn study-edit" id="editStudyCard" type="button" title="Upravit název a údaje této kartičky">✎ Upravit</button></div><div class="latin" id="answerLatin"></div><div id="fieldMark" class="hidden"><strong>Poznávací znak</strong><span id="traitText"></span></div></div>
         <div id="revealArea"><p class="reveal-prompt">Co je na obrázku?</p><button class="btn primary" id="revealBtn" style="width:100%;padding:14px">Ukázat odpověď</button></div>
         <div id="browseBar" class="hidden"><button class="btn secondary" id="browseBack">← Zpět</button><button class="btn primary" id="browseNext">Další druh →</button></div>
         <div id="gradeArea" class="hidden"><p class="reveal-prompt">Jak dobře jsi druh poznal?</p><div class="actions"><button class="btn unknown" id="wrongBtn">✕ Nepoznal jsem</button><button class="btn known" id="rightBtn">✓ Poznal jsem</button></div></div>
@@ -802,14 +803,32 @@
   let browsing=false,feed=[],pos=0;
   function setBrowsing(on){
     browsing=on;
+    $('answerCaption').textContent='Odpověď';
+    $('answerCaption').classList.remove('showFolder');
     $('studyView').classList.toggle('browsing',on);
     $('browseBar').classList.toggle('hidden',!on);
+  }
+  let browseAll=false;
+  function sortForBrowsing(selected){
+    const sequence=['Hmyz','Ostatní bezobratlí','Ryby','Obojživelníci','Plazi','Ptáci','Savci',
+      'Houby','Lišejníky','Mechorosty','Kapraďorosty','Byliny','Keře a liány','Stromy','Rostliny'].map(speciesKey);
+    const ranks=new Map(folders.map(f=>{
+      const i=sequence.indexOf(speciesKey(f.name));
+      return [f.id,i<0?sequence.length:i];
+    }));
+    const rank=c=>ranks.get(c.folderId)??sequence.length+1;
+    const cs=new Intl.Collator('cs',{sensitivity:'base',numeric:true});
+    selected.sort((a,b)=>rank(a)-rank(b)||cs.compare(folderName(a.folderId),folderName(b.folderId))||cs.compare(a.name,b.name));
   }
   function browse(step){
     const active=new Set(cards.map(c=>c.id));feed=feed.filter(id=>active.has(id));
     if(!feed.length){showTab('home');return;}
     pos=(pos+step+feed.length)%feed.length;
     currentCardId=feed[pos];
+    if(browseAll){
+      $('answerCaption').textContent=folderName(currentCard().folderId)||'Bez složky';
+      $('answerCaption').classList.add('showFolder');
+    }
     const c=currentCard();
     $('answerName').textContent=c.name;
     $('answerLatin').textContent=displayLatin(c);
@@ -822,7 +841,10 @@
     loadPhoto(c);
   }
   $('browseBtn').onclick=()=>{
-    feed=scopedCards().map(c=>c.id);
+    const selected=scopedCards();
+    browseAll=($('practiceFolder').value||'all')==='all';
+    if(browseAll)sortForBrowsing(selected);
+    feed=selected.map(c=>c.id);
     if(!feed.length)return;
     document.querySelector('#studyView .answer.finish')?.remove();
     pos=0;setBrowsing(true);showTab('study');browse(0);

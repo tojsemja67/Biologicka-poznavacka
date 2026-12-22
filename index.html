@@ -26,7 +26,15 @@
     .selection-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 9px}.selection-tools .btn{font-size:11px;padding:8px 10px}.bulk-move{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(140px,1.3fr) auto auto;gap:7px;align-items:center;padding:10px;background:#f3f7f1;border:1px solid #dfe9dd;border-radius:13px;margin:0 0 11px}.bulk-move strong{font-size:12px;color:var(--green)}.bulk-move .field{padding:9px;font-size:12px}.bulk-move .btn{padding:9px 10px;font-size:11px}.item-select{width:17px;height:17px;accent-color:var(--green);flex-shrink:0;margin:0 1px}.item-move{font-size:13px}.item-actions{flex-shrink:0}.move-card-name{font-size:13px;font-weight:750;background:#f4f6f1;border-radius:10px;padding:10px;margin:8px 0 12px} .folder-chip{font-size:10px;color:#496a57;background:#eef4ed;border-radius:99px;padding:4px 7px;white-space:nowrap}.answer-title-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.answer-title-row h2{margin:5px 0}.study-edit{font-size:11px;padding:7px 9px}.footer{font-size:10px;color:#879188;text-align:center;padding:13px 10px 0;line-height:1.5}
     @media(min-width:700px){.app{padding-top:30px}.dashboard-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}.stats{margin-top:0}.panel{padding:24px}.hero{padding:30px}}
     @media(max-width:600px){.bulk-move{grid-template-columns:1fr 1fr}.bulk-move strong{grid-column:1/-1}}@media(max-width:480px){.app{padding:14px 12px 35px}.top{margin-bottom:17px}.brand h1{font-size:17px}.saved{font-size:10px}.hero h2{font-size:24px}.panel{padding:17px;border-radius:18px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:21px}.stat span{font-size:10px}.nav{margin-bottom:15px}.actions{gap:7px}.actions .btn{font-size:12px;padding:13px 7px}.photo-frame{min-height:220px}.item{gap:7px;padding:8px}.thumb{width:44px;height:44px}.badge{font-size:9px;padding:4px 6px}.item-actions{gap:3px}.iconbtn{padding:7px}}
-  </style>
+  
+#browseBtn{width:100%;margin:12px 0 8px;justify-content:center}
+.browsing #photoFrame{height:clamp(170px,calc(100svh - 405px),510px);min-height:0;cursor:pointer;touch-action:manipulation}
+.browsing #answerArea{margin:8px 0;padding:10px 12px}
+.browsing #answerName{font-size:clamp(20px,5vw,27px);overflow-wrap:anywhere}
+.browsing .hint,.browsing #answerArea .eyebrow{display:none}
+#browseBar{display:flex;gap:8px}#browseNext{flex:1}
+#browseBar button{min-height:46px;touch-action:manipulation}
+</style>
 </head>
 <body>
 <div class="app">
@@ -61,7 +69,9 @@
           <div class="hint" id="practiceScopeHint" aria-live="polite">Vyber všechny druhy nebo konkrétní složku, například Ryby či Rostliny.</div>
         </div>
         <div class="spacer"></div>
-        <div class="row wrap"><button class="btn secondary" id="reviewBtn">Opakovat podle plánu</button><button class="btn quiet" id="allBtn">Procvičit všechny ve výběru</button></div>
+        <button class="btn primary" id="browseBtn">Prohlížet s názvy →</button>
+<p class="small muted">Klepnutím na fotku přejdeš na další druh. Bez hodnocení.</p>
+<div class="row wrap"><button class="btn secondary" id="reviewBtn">Opakovat podle plánu</button><button class="btn quiet" id="allBtn">Procvičit všechny ve výběru</button></div>
       </section>
       <section class="panel import-box" id="importPanel">
         <h3>＋ Přidat svůj seznam</h3>
@@ -90,6 +100,7 @@
         <div class="photo-credit"><span id="photoStatus">Zdroj fotografií: Wikimedia Commons</span><span class="row" style="gap:10px"><button class="iconbtn" id="prevPhoto" title="Předchozí fotografie">‹</button><button class="iconbtn" id="nextPhoto" title="Další fotografie">Další foto ↻</button></span></div>
         <div id="answerArea" class="answer hidden"><div class="eyebrow" style="color:#718077;opacity:1">Odpověď</div><div class="answer-title-row"><h2 id="answerName"></h2><button class="iconbtn study-edit" id="editStudyCard" type="button" title="Upravit název a údaje této kartičky">✎ Upravit</button></div><div class="latin" id="answerLatin"></div></div>
         <div id="revealArea"><p class="reveal-prompt">Co je na obrázku?</p><button class="btn primary" id="revealBtn" style="width:100%;padding:14px">Ukázat odpověď</button></div>
+        <div id="browseBar" class="hidden"><button class="btn secondary" id="browseBack">← Zpět</button><button class="btn primary" id="browseNext">Další druh →</button></div>
         <div id="gradeArea" class="hidden"><p class="reveal-prompt">Jak dobře jsi druh poznal?</p><div class="actions"><button class="btn unknown" id="wrongBtn">✕ Nepoznal jsem</button><button class="btn known" id="rightBtn">✓ Poznal jsem</button></div></div>
       </section>
       <p class="hint" style="text-align:center">Tip: Všímej si tvaru listů, květů, končetin, zbarvení a dalších určovacích znaků.</p>
@@ -110,7 +121,7 @@
     <section class="panel">
       <div class="section-head"><h3>Záloha a přenos</h3></div>
       <p class="small muted" style="line-height:1.5;margin-top:0">Seznam a pokrok jsou uložené v tomto prohlížeči. Zálohuj si je, než aplikaci přesuneš na jiné zařízení nebo smažeš data prohlížeče.</p>
-      <div class="row wrap"><button class="btn secondary" id="exportBtn">Stáhnout zálohu</button><label for="backupInput" class="btn quiet" style="display:inline-flex;align-items:center">Obnovit ze zálohy</label><input id="backupInput" class="hidden" type="file" accept=".json,application/json"></div>
+      <div class="row wrap"><button class="btn quiet" id="namesOnly">Stáhnout názvy bez fotek</button><button class="btn secondary" id="exportBtn">Stáhnout zálohu</button><label for="backupInput" class="btn quiet" style="display:inline-flex;align-items:center">Obnovit ze zálohy</label><input id="backupInput" class="hidden" type="file" accept=".json,application/json"></div>
     </section>
   </main>
   <div class="footer">Fotografie můžeš nahrát jako JPG přímo ze zařízení, nebo je aplikace vyhledá ve Wikimedia Commons. Názvy odvozené ze souborů vždy zkontroluj. Seznam, pokrok i vlastní fotografie zůstávají v tomto zařízení.</div>
@@ -202,11 +213,11 @@
   }
   const EXACT_CZECH_NAMES={
     borovicelesni:'Borovice lesní',smrkztepily:'Smrk ztepilý',buklesni:'Buk lesní',dubletni:'Dub letní',dubzimni:'Dub zimní',
-    modrinopadava:'Modřín opadavý',jedlebelokora:'Jedle bělokorá',brizabelokora:'Bříza bělokorá',javormlec:'Javor mléč',javorklen:'Javor klen',
-    lipasrdcita:'Lípa srdčitá',lipavelkolista:'Lípa velkolistá',olselepka:'Olše lepkavá',jasanztepily:'Jasan ztepilý',habrobecny:'Habr obecný',
+    modrinopadavy:'Modřín opadavý',jedlebelokora:'Jedle bělokorá',brizabelokora:'Bříza bělokorá',javormlec:'Javor mléč',javorklen:'Javor klen',
+    lipasrdcita:'Lípa srdčitá',lipavelkolista:'Lípa velkolistá',olselepkava:'Olše lepkavá',jasanztepily:'Jasan ztepilý',habrobecny:'Habr obecný',
     jezekzapadni:'Ježek západní',jezekvychodni:'Ježek východní',koscerny:'Kos černý',vrabecdomaci:'Vrabec domácí',liskaobecna:'Liška obecná',zarazabila:'Záraza bílá',zajicpolni:'Zajíc polní',
     srnecobecny:'Srnec obecný',jelenlesni:'Jelen lesní',prasedivoke:'Prase divoké',veverkaobecna:'Veverka obecná',jezeveclesni:'Jezevec lesní',
-    sykoraudia:'Sýkora uhelníček',sykoramodrinka:'Sýkora modřinka'
+    sykorauhelnicek:'Sýkora uhelníček',sykoramodrinka:'Sýkora modřinka'
   };
   const WORD_REPAIRS={
     borovice:'Borovice',smrk:'Smrk',buk:'Buk',dub:'Dub',modrin:'Modřín',jedle:'Jedle',briza:'Bříza',javor:'Javor',lipa:'Lípa',olse:'Olše',jasan:'Jasan',habr:'Habr',tis:'Tis',
@@ -237,7 +248,7 @@
     for(const prefix of PREFIX_WORDS.slice().sort((a,b)=>b.length-a.length)){
       if(key.startsWith(prefix)){const suffix=key.slice(prefix.length);if(SUFFIX_WORDS.includes(suffix)){return {name:capitalizeSpecies(restoreWord(prefix)+' '+restoreWord(suffix)),confidence:'known',note:'Název složen podle slovníku; ověř správnost.'};}}
     }
-    const separated=stem.replace(/([a-zá-ž])([A-ZÁ-Ž])/g,'$1 $2').replace(/\s+/g,' ').trim();
+    const separated=stem.replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2').replace(/\s+/g,' ').trim();
     if(separated.includes(' ')){const words=separated.split(' ').map(restoreWord);return {name:capitalizeSpecies(words.join(' ')),confidence:'check',note:'Název obsahoval oddělovače; ověř český název.'};}
     return {name:capitalizeSpecies(separated),confidence:'check',note:'Název nebyl ve tvém seznamu. Doplň nebo oprav český název.'};
   }
@@ -260,34 +271,82 @@
     cards.forEach(card=>card.photos.sort((a,b)=>(a.type==='local'?-1:0)-(b.type==='local'?-1:0)));
   }
 
+  const latinByKey=new Map([
+    ['borovicelesni','Pinus sylvestris'],
+    ['smrkztepily','Picea abies'],
+    ['buklesni','Fagus sylvatica'],
+    ['dubletni','Quercus robur'],
+    ['dubzimni','Quercus petraea'],
+    ['modrinopadavy','Larix decidua'],
+    ['jedlebelokora','Abies alba'],
+    ['brizabelokora','Betula pendula'],
+    ['javormlec','Acer platanoides'],
+    ['javorklen','Acer pseudoplatanus'],
+    ['lipasrdcita','Tilia cordata'],
+    ['lipavelkolista','Tilia platyphyllos'],
+    ['olselepkava','Alnus glutinosa'],
+    ['jasanztepily','Fraxinus excelsior'],
+    ['habrobecny','Carpinus betulus'],
+    ['jezekzapadni','Erinaceus europaeus'],
+    ['jezekvychodni','Erinaceus roumanicus'],
+    ['koscerny','Turdus merula'],
+    ['vrabecdomaci','Passer domesticus'],
+    ['zarazabila','Orobanche alba'],
+    ['zajicpolni','Lepus europaeus'],
+    ['srnecobecny','Capreolus capreolus'],
+    ['jelenlesni','Cervus elaphus'],
+    ['prasedivoke','Sus scrofa'],
+    ['veverkaobecna','Sciurus vulgaris'],
+    ['jezeveclesni','Meles meles'],
+    ['sykorauhelnicek','Periparus ater'],
+    ['sykoramodrinka','Cyanistes caeruleus']
+  ]);
+  function repairKnown(){
+    let changed=false;
+    for(const c of cards){
+      const key=speciesKey(c.name).replace(/\d/g,'');
+      if(!latinByKey.has(key)||c.latin&&speciesKey(c.latin)!==speciesKey(latinByKey.get(key)))continue;
+      if(c.name!==EXACT_CZECH_NAMES[key]||!c.latin){
+        c.name=EXACT_CZECH_NAMES[key];c.latin=latinByKey.get(key);changed=true;
+      }
+    }
+    if(changed)save();
+  }
   async function lookupLatinName(card){
-    const params=new URLSearchParams({q:card.name,locale:'cs',per_page:'30',all_names:'true',is_active:'true'});
+    const raw=cleanFilenameStem(card.name);
+    const compact=speciesKey(raw);
+    const prefix=PREFIX_WORDS.find(word=>compact.startsWith(word)&&compact.length>word.length+2);
+    const query=!raw.includes(' ')&&prefix?raw.slice(0,prefix.length)+' '+raw.slice(prefix.length):raw;
+    const params=new URLSearchParams({q:query,locale:'cs',per_page:'30',all_names:'true',is_active:'true'});
     const response=await fetch('https://api.inaturalist.org/v1/taxa/autocomplete?'+params.toString(),{headers:{'Accept':'application/json'}});
     if(!response.ok)throw new Error('Taxonomická databáze odpověděla HTTP '+response.status);
-    const data=await response.json();const key=speciesKey(card.name);const results=Array.isArray(data.results)?data.results:[];
+    const data=await response.json();const key=speciesKey(query);const results=Array.isArray(data.results)?data.results:[];
     const exact=results.filter(t=>{
       const names=[t.preferred_common_name,...(Array.isArray(t.taxon_names)?t.taxon_names.map(n=>typeof n==='string'?n:n.name):[]),...(Array.isArray(t.names)?t.names.map(n=>typeof n==='string'?n:n.name):[])].filter(Boolean);
       return names.some(name=>speciesKey(name)===key);
     }).filter(t=>t.name&&(!t.rank||['species','subspecies','variety','form'].includes(t.rank)));
     const unique=[...new Map(exact.map(t=>[String(t.id||t.name),t])).values()];
     if(unique.length!==1)return null;
-    return {latin:unique[0].name,taxonId:unique[0].id||null,rank:unique[0].rank||''};
+    const cz=unique[0].preferred_common_name;
+    return {cz:cz&&speciesKey(cz)===key?capitalizeSpecies(cz):'',latin:unique[0].name,taxonId:unique[0].id||null,rank:unique[0].rank||''};
   }
 
   async function fillMissingLatinNames(force=false){
-    if(latinLookupRunning)return;
+    repairKnown();if(latinLookupRunning)return;
     const pending=cards.filter(card=>!card.latin&&(!card.latinLookupTriedAt||force));
-    if(!pending.length){$('latinLookupStatus').textContent=cards.some(card=>card.latin)?'Latinské názvy jsou vyplněné nebo už byly zkusmo dohledány. Nevyřešené názvy lze upravit ručně.':'V seznamu nejsou druhy bez latinského názvu.';return;}
+    if(!pending.length){renderLibrary();$('latinLookupStatus').textContent=cards.some(card=>card.latin)?'Latinské názvy jsou vyplněné nebo už byly zkusmo dohledány. Nevyřešené názvy lze upravit ručně.':'V seznamu nejsou druhy bez latinského názvu.';return;}
     latinLookupRunning=true;const button=$('latinLookupBtn');button.disabled=true;const total=pending.length;let done=0,matched=0,notFound=0,errors=0;
     $('latinLookupStatus').textContent=`Dohledávám latinské názvy: 0 / ${pending.length}…`;
-    const workers=Array.from({length:Math.min(3,pending.length)},async()=>{
+    const workers=Array.from({length:1},async()=>{
       while(pending.length){const card=pending.shift();if(!card)break;
-        try{const result=await lookupLatinName(card);if(result){card.latin=result.latin;card.taxonId=result.taxonId;card.taxonRank=result.rank;card.latinLookupStatus='matched';matched++;}else{card.latinLookupStatus='not-found';notFound++;}}
+        try{const before=card.name;const result=await lookupLatinName(card);if(before!==card.name||card.latin)continue;if(result){if(result.cz)card.name=result.cz;card.latin=result.latin;card.taxonId=result.taxonId;card.taxonRank=result.rank;card.latinLookupStatus='matched';matched++;}else{card.latinLookupStatus='not-found';notFound++;}}
         catch(e){card.latinLookupStatus='error';errors++;}
         card.latinLookupTriedAt=Date.now();done++;
+        if(done%10===0)save();
+        if(browsing&&currentCard()===card){$('answerName').textContent=card.name;$('answerLatin').textContent=card.latin;}
         $('latinLookupStatus').textContent=`Dohledávání latinských názvů: ${done} / ${total} · nalezeno ${matched}…`;
         button.textContent=`Dohledávám ${done}…`;
-        await new Promise(resolve=>setTimeout(resolve,140));
+        await new Promise(resolve=>setTimeout(resolve,1050));
       }
     });
     try{await Promise.all(workers);mergeCardsByTaxon();save();updateStats();renderLibrary();$('latinLookupStatus').textContent=`Hotovo: nalezeno ${matched} latinských názvů, bez jednoznačné shody ${notFound}, chyby připojení ${errors}. Nejednoznačné názvy zůstaly prázdné, aby se nepřiřadil špatný druh.`;}
@@ -307,7 +366,7 @@
     $('reviewBtn').textContent=due.length?`Opakovat podle plánu (${due.length})`:'V této skupině není nic k opakování';
     $('reviewBtn').disabled=!due.length;
     $('allBtn').textContent=`Procvičit všechny ve výběru (${selected.length})`;
-    $('allBtn').disabled=!selected.length;
+    $('allBtn').disabled=$('browseBtn').disabled=!selected.length;
   }
   function updateStats(){
     const due=dueCards().length, master=mastered(), total=cards.length, pct=total?Math.round(master/total*100):0;
@@ -341,7 +400,50 @@
     }
     save();updateStats();renderLibrary();return {added,skipped};
   }
+  let browsing=false,feed=[],pos=0;
+  function setBrowsing(on){
+    browsing=on;
+    $('studyView').classList.toggle('browsing',on);
+    $('browseBar').classList.toggle('hidden',!on);
+  }
+  function browse(step){
+    const active=new Set(cards.map(c=>c.id));feed=feed.filter(id=>active.has(id));
+    if(!feed.length){showTab('home');return;}
+    pos=(pos+step+feed.length)%feed.length;
+    currentCardId=feed[pos];
+    const c=currentCard();
+    $('answerName').textContent=c.name;
+    $('answerLatin').textContent=c.latin||'';
+    $('answerArea').classList.remove('hidden');
+    $('gradeArea').classList.add('hidden');
+    $('revealArea').classList.add('hidden');
+    $('sessionCount').textContent=(pos+1)+' / '+feed.length;
+    $('sessionProgress').style.width=(pos+1)*100/feed.length+'%';
+    $('browseNext').textContent=pos===feed.length-1?'Od začátku ↻':'Další druh →';
+    loadPhoto(c);
+  }
+  $('browseBtn').onclick=()=>{
+    feed=scopedCards().map(c=>c.id);
+    if(!feed.length)return;
+    document.querySelector('#studyView .answer.finish')?.remove();
+    pos=0;setBrowsing(true);showTab('study');browse(0);
+    $('studyView').scrollIntoView({block:'start'});
+  };
+  $('browseNext').onclick=()=>browse(1);
+  $('browseBack').onclick=()=>browse(-1);
+  $('photoFrame').addEventListener('click',e=>{if(browsing&&!e.target.closest('button,a'))browse(1);});
+  document.addEventListener('keydown',e=>{
+    if(!browsing||currentTab!=='study'||!$('editModal').classList.contains('hidden'))return;
+    if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();browse(e.key==='ArrowRight'?1:-1);}
+  });
+  $('namesOnly').onclick=()=>{
+    const rows=cards.map(c=>[c.name,c.latin,...c.photos.filter(p=>p.type==='local'&&p.fileName).map(p=>p.fileName)].join(' | '));
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([['Česky | Latinsky | Názvy JPG',...rows].join('\n')],{type:'text/plain;charset=utf-8'}));
+    a.download='nazvy-druhu.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
   function startSession(mode){
+    setBrowsing(false);
     if(!cards.length){showTab('home');$('bulkInput').focus();return;}
     const selected=scopedCards();
     if(!selected.length){alert('Ve vybrané skupině zatím nejsou žádné druhy. Vyber jinou skupinu nebo přidej druhy do této složky.');return;}
@@ -386,7 +488,7 @@
       if(!card.photos.length){$('photoStatus').textContent='Vyhledávání ve Wikimedia Commons';card.photos=await searchPhotos(card);if(!card.photos.length&&card.latin)card.photos=await searchPhotos({...card,latin:'',name:card.name});save();}
       if(token!==photoRequestToken)return;
       if(!card.photos.length){$('photoFrame').innerHTML='<div class="photo-placeholder"><span class="emoji">🖼️</span><p>Fotografii se nepodařilo najít.<br>Zkus doplnit latinský název do seznamu.</p></div>';$('photoStatus').textContent='Bez nalezené fotografie';return;}
-      card.photoIndex=((card.photoIndex%card.photos.length)+card.photos.length)%card.photos.length;save();$('prevPhoto').disabled=card.photos.length<2;$('nextPhoto').disabled=card.photos.length<2;renderPhoto(card,token);
+      card.photoIndex=((card.photoIndex%card.photos.length)+card.photos.length)%card.photos.length;if(!browsing)save();$('prevPhoto').disabled=card.photos.length<2;$('nextPhoto').disabled=card.photos.length<2;renderPhoto(card,token);
     }catch(e){if(token!==photoRequestToken)return;$('photoFrame').innerHTML='<div class="photo-placeholder"><span class="emoji">📡</span><p>Fotografii se nepodařilo načíst. Zkontroluj připojení nebo úložiště a zkus znovu.</p><button class="btn secondary" id="retryPhoto" style="margin-top:12px">Zkusit znovu</button></div>';$('retryPhoto').onclick=()=>{card.photos=card.photos.filter(photo=>photo.type==='local');loadPhoto(card);};$('photoStatus').textContent='Chyba načítání';}
   }
   async function renderPhoto(card,token){
@@ -599,7 +701,7 @@
   }
 
 
-  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>b.dataset.tab==='study'&&(!currentCard()||browsing)?startSession('all'):showTab(b.dataset.tab)));
   $('importBtn').onclick=()=>{const result=addCards(parseLines($('bulkInput').value));if(result.added){$('bulkInput').value='';alert(`Přidáno ${result.added} druhů. Přeskočeno duplicit: ${result.skipped}.`);fillMissingLatinNames();}else alert('Nenašel jsem žádné nové druhy. Zkontroluj, že je každý druh na samostatném řádku.');};
   $('fileInput').onchange=e=>importFile(e.target.files[0],e.target);
   $('photoFilesInput').onchange=e=>showPhotoImport(e.target.files);
@@ -615,7 +717,7 @@
   $('editStudyCard').onclick=()=>{const card=currentCard();if(card)openModal(card.id);};$('addOneBtn').onclick=()=>openModal();$('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;$('saveCardBtn').onclick=()=>{saveModal();fillMissingLatinNames();};$('goImportBtn').onclick=()=>showTab('home');$('exportBtn').onclick=exportBackup;$('backupInput').onchange=e=>importFile(e.target.files[0],e.target);
   $('editModal').addEventListener('click',e=>{if(e.target===$('editModal'))closeModal();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('moveModal').classList.contains('hidden'))closeMoveModal();else if(!$('folderModal').classList.contains('hidden'))closeFolderModal();else if(!$('editModal').classList.contains('hidden'))closeModal();}});
-  load();renderFolderControls();updateStats();
+  load();try{if(!localStorage.getItem(STORE_KEY+'-names10')){repairKnown();localStorage.setItem(STORE_KEY+'-names10','1');}}catch(e){console.warn(e);}renderFolderControls();updateStats();
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline cache se nepodařilo zapnout',err));}
 })();
 </script>
